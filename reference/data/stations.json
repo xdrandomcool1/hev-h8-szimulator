@@ -1,0 +1,1022 @@
+{
+ "meta": {
+  "crs": "EPSG:23700 (EOV), origin = Örs vezér tere outbound stop",
+  "origin_eov": [
+   656764.963,
+   239963.598
+  ],
+  "axes": "x east, y north, metres",
+  "point_columns": [
+   "osm_node",
+   "s_m",
+   "x",
+   "y",
+   "dsm_raw_m"
+  ],
+  "note": "dsm_raw = Copernicus GLO-30 SURFACE model (contains buildings/trees); needs smoothing + grade limit"
+ },
+ "stations": [
+  {
+   "index": 0,
+   "name": "Örs vezér tere",
+   "outbound": {
+    "s_m": 17.5,
+    "lat": 47.5035706,
+    "lon": 19.1372431,
+    "x": 0.0,
+    "y": 0.0,
+    "platforms": []
+   },
+   "inbound": {
+    "s_m": 24690.2,
+    "lat": 47.5035706,
+    "lon": 19.1372431,
+    "x": 0.0,
+    "y": 0.0,
+    "platforms": []
+   },
+   "minutes_from_ors": 0.0
+  },
+  {
+   "index": 1,
+   "name": "Rákosfalva",
+   "outbound": {
+    "s_m": 1123.9,
+    "lat": 47.5051098,
+    "lon": 19.1517497,
+    "x": 1092.63,
+    "y": 172.46,
+    "platforms": [
+     {
+      "osm_way": 99059681,
+      "side": "right",
+      "edge_offset_m": 5.9,
+      "length_m": 127,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059794,
+      "side": "left",
+      "edge_offset_m": 1.6,
+      "length_m": 143,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 23668.4,
+    "lat": 47.504969,
+    "lon": 19.1506414,
+    "x": 1009.16,
+    "y": 156.7,
+    "platforms": [
+     {
+      "osm_way": 99059681,
+      "side": "left",
+      "edge_offset_m": 3.2,
+      "length_m": 127,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059794,
+      "side": "right",
+      "edge_offset_m": 4.0,
+      "length_m": 143,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "minutes_from_ors": 2.0
+  },
+  {
+   "index": 2,
+   "name": "Nagyicce",
+   "outbound": {
+    "s_m": 2324.4,
+    "lat": 47.5069725,
+    "lon": 19.1674231,
+    "x": 2273.03,
+    "y": 381.23,
+    "platforms": [
+     {
+      "osm_way": 99059802,
+      "side": "right",
+      "edge_offset_m": 7.7,
+      "length_m": 51,
+      "shelter": "no"
+     },
+     {
+      "osm_way": 99059904,
+      "side": "left",
+      "edge_offset_m": 1.5,
+      "length_m": 116,
+      "shelter": "no"
+     },
+     {
+      "osm_way": 119958877,
+      "side": "right",
+      "edge_offset_m": 7.5,
+      "length_m": 129,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 22346.1,
+    "lat": 47.5070243,
+    "lon": 19.1679047,
+    "x": 2309.3,
+    "y": 387.04,
+    "platforms": [
+     {
+      "osm_way": 99059802,
+      "side": "left",
+      "edge_offset_m": 3.8,
+      "length_m": 51,
+      "shelter": "no"
+     },
+     {
+      "osm_way": 99059904,
+      "side": "right",
+      "edge_offset_m": 5.5,
+      "length_m": 116,
+      "shelter": "no"
+     },
+     {
+      "osm_way": 119958877,
+      "side": "left",
+      "edge_offset_m": 4.3,
+      "length_m": 129,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "minutes_from_ors": 4.0
+  },
+  {
+   "index": 3,
+   "name": "Sashalom",
+   "outbound": {
+    "s_m": 3241.1,
+    "lat": 47.5090626,
+    "lon": 19.1791954,
+    "x": 3159.45,
+    "y": 615.01,
+    "platforms": [
+     {
+      "osm_way": 99059635,
+      "side": "left",
+      "edge_offset_m": 2.5,
+      "length_m": 113,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059788,
+      "side": "right",
+      "edge_offset_m": 6.3,
+      "length_m": 115,
+      "shelter": "no"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 21559.1,
+    "lat": 47.5088149,
+    "lon": 19.1780124,
+    "x": 3070.39,
+    "y": 587.32,
+    "platforms": [
+     {
+      "osm_way": 99059635,
+      "side": "right",
+      "edge_offset_m": 6.7,
+      "length_m": 113,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059788,
+      "side": "left",
+      "edge_offset_m": 2.1,
+      "length_m": 115,
+      "shelter": "no"
+     }
+    ]
+   },
+   "minutes_from_ors": 6.0
+  },
+  {
+   "index": 4,
+   "name": "Mátyásföld, repülőtér",
+   "outbound": {
+    "s_m": 4446.0,
+    "lat": 47.5120274,
+    "lon": 19.1945606,
+    "x": 4316.25,
+    "y": 946.67,
+    "platforms": [
+     {
+      "osm_way": 99059654,
+      "side": "left",
+      "edge_offset_m": 3.2,
+      "length_m": 119,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059764,
+      "side": "right",
+      "edge_offset_m": 5.6,
+      "length_m": 120,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 20349.5,
+    "lat": 47.5116727,
+    "lon": 19.1934996,
+    "x": 4236.41,
+    "y": 907.09,
+    "platforms": [
+     {
+      "osm_way": 99059654,
+      "side": "right",
+      "edge_offset_m": 7.4,
+      "length_m": 119,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059764,
+      "side": "left",
+      "edge_offset_m": 1.7,
+      "length_m": 120,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "minutes_from_ors": 8.0
+  },
+  {
+   "index": 5,
+   "name": "Mátyásföld, Imre utca",
+   "outbound": {
+    "s_m": 4908.9,
+    "lat": 47.5137467,
+    "lon": 19.2001588,
+    "x": 4737.55,
+    "y": 1138.62,
+    "platforms": [
+     {
+      "osm_way": 99059623,
+      "side": "right",
+      "edge_offset_m": 6.0,
+      "length_m": 121
+     },
+     {
+      "osm_way": 99059785,
+      "side": "left",
+      "edge_offset_m": 2.4,
+      "length_m": 134
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 19903.2,
+    "lat": 47.5133157,
+    "lon": 19.1989051,
+    "x": 4643.22,
+    "y": 1090.52,
+    "platforms": [
+     {
+      "osm_way": 99059623,
+      "side": "left",
+      "edge_offset_m": 2.2,
+      "length_m": 121
+     },
+     {
+      "osm_way": 99059785,
+      "side": "right",
+      "edge_offset_m": 6.4,
+      "length_m": 134
+     }
+    ]
+   },
+   "minutes_from_ors": 9.0
+  },
+  {
+   "index": 6,
+   "name": "Mátyásföld alsó",
+   "outbound": {
+    "s_m": 5496.0,
+    "lat": 47.5159486,
+    "lon": 19.2072429,
+    "x": 5270.63,
+    "y": 1384.47,
+    "platforms": [
+     {
+      "osm_way": 99059644,
+      "side": "right",
+      "edge_offset_m": 5.6,
+      "length_m": 121,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059691,
+      "side": "left",
+      "edge_offset_m": 1.7,
+      "length_m": 117,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 19183.0,
+    "lat": 47.516018,
+    "lon": 19.2075958,
+    "x": 5297.2,
+    "y": 1392.24,
+    "platforms": [
+     {
+      "osm_way": 99059644,
+      "side": "left",
+      "edge_offset_m": 2.1,
+      "length_m": 121,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059691,
+      "side": "right",
+      "edge_offset_m": 5.9,
+      "length_m": 117,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "minutes_from_ors": 11.0
+  },
+  {
+   "index": 7,
+   "name": "Cinkota",
+   "outbound": {
+    "s_m": 6343.8,
+    "lat": 47.5193967,
+    "lon": 19.2172596,
+    "x": 6024.24,
+    "y": 1769.4,
+    "platforms": [
+     {
+      "osm_way": 99059714,
+      "side": "left",
+      "edge_offset_m": 2.5,
+      "length_m": 120,
+      "surface": "asphalt",
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059890,
+      "side": "right",
+      "edge_offset_m": 1.4,
+      "length_m": 119,
+      "surface": "asphalt"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 18338.2,
+    "lat": 47.5194822,
+    "lon": 19.2175546,
+    "x": 6046.43,
+    "y": 1778.95,
+    "platforms": [
+     {
+      "osm_way": 99059665,
+      "side": "right",
+      "edge_offset_m": 6.4,
+      "length_m": 54,
+      "surface": "asphalt"
+     },
+     {
+      "osm_way": 99059714,
+      "side": "right",
+      "edge_offset_m": 6.5,
+      "length_m": 120,
+      "surface": "asphalt",
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059890,
+      "side": "right",
+      "edge_offset_m": 2.5,
+      "length_m": 119,
+      "surface": "asphalt"
+     }
+    ]
+   },
+   "minutes_from_ors": 13.0
+  },
+  {
+   "index": 8,
+   "name": "Ilonatelep",
+   "outbound": {
+    "s_m": 7621.9,
+    "lat": 47.5269947,
+    "lon": 19.2299316,
+    "x": 6976.64,
+    "y": 2616.25,
+    "platforms": [
+     {
+      "osm_way": 99059636,
+      "side": "left",
+      "edge_offset_m": 1.9,
+      "length_m": 108,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059899,
+      "side": "right",
+      "edge_offset_m": 6.0,
+      "length_m": 115
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 17188.2,
+    "lat": 47.5263107,
+    "lon": 19.2289656,
+    "x": 6904.07,
+    "y": 2540.04,
+    "platforms": [
+     {
+      "osm_way": 99059636,
+      "side": "right",
+      "edge_offset_m": 6.3,
+      "length_m": 108,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059899,
+      "side": "left",
+      "edge_offset_m": 1.7,
+      "length_m": 115
+     }
+    ]
+   },
+   "minutes_from_ors": 16.0
+  },
+  {
+   "index": 9,
+   "name": "Kistarcsa, kórház",
+   "outbound": {
+    "s_m": 9644.1,
+    "lat": 47.5394096,
+    "lon": 19.2495505,
+    "x": 8450.42,
+    "y": 4000.11,
+    "platforms": [
+     {
+      "osm_way": 90051742,
+      "side": "right",
+      "edge_offset_m": 8.6,
+      "length_m": 147,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 90051743,
+      "side": "left",
+      "edge_offset_m": 4.1,
+      "length_m": 143,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 15175.3,
+    "lat": 47.5386768,
+    "lon": 19.248482,
+    "x": 8370.19,
+    "y": 3918.43,
+    "platforms": [
+     {
+      "osm_way": 90051742,
+      "side": "left",
+      "edge_offset_m": 4.3,
+      "length_m": 147,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 90051743,
+      "side": "right",
+      "edge_offset_m": 8.4,
+      "length_m": 143,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "minutes_from_ors": 19.0
+  },
+  {
+   "index": 10,
+   "name": "Kistarcsa",
+   "outbound": {
+    "s_m": 10684.2,
+    "lat": 47.5457649,
+    "lon": 19.2596879,
+    "x": 9211.69,
+    "y": 4708.68,
+    "platforms": [
+     {
+      "osm_way": 99059675,
+      "side": "left",
+      "edge_offset_m": 2.0,
+      "length_m": 123
+     },
+     {
+      "osm_way": 99059777,
+      "side": "right",
+      "edge_offset_m": 3.0,
+      "length_m": 120
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 13984.6,
+    "lat": 47.545953,
+    "lon": 19.2600882,
+    "x": 9241.77,
+    "y": 4729.67,
+    "platforms": [
+     {
+      "osm_way": 99059675,
+      "side": "right",
+      "edge_offset_m": 7.3,
+      "length_m": 123
+     },
+     {
+      "osm_way": 99059777,
+      "side": "right",
+      "edge_offset_m": 2.3,
+      "length_m": 120
+     }
+    ]
+   },
+   "minutes_from_ors": 21.0
+  },
+  {
+   "index": 11,
+   "name": "Zsófialiget",
+   "outbound": {
+    "s_m": 11119.1,
+    "lat": 47.5484012,
+    "lon": 19.263956,
+    "x": 9532.16,
+    "y": 5002.65,
+    "platforms": [
+     {
+      "osm_way": 99059860,
+      "side": "right",
+      "edge_offset_m": 6.8,
+      "length_m": 120
+     },
+     {
+      "osm_way": 99059949,
+      "side": "left",
+      "edge_offset_m": 2.2,
+      "length_m": 123
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 13559.0,
+    "lat": 47.5485339,
+    "lon": 19.2642641,
+    "x": 9555.31,
+    "y": 5017.47,
+    "platforms": [
+     {
+      "osm_way": 99059860,
+      "side": "left",
+      "edge_offset_m": 2.2,
+      "length_m": 120
+     },
+     {
+      "osm_way": 99059949,
+      "side": "right",
+      "edge_offset_m": 6.3,
+      "length_m": 123
+     }
+    ]
+   },
+   "minutes_from_ors": 22.0
+  },
+  {
+   "index": 12,
+   "name": "Kerepes",
+   "outbound": {
+    "s_m": 11898.1,
+    "lat": 47.5533277,
+    "lon": 19.2712747,
+    "x": 10081.49,
+    "y": 5551.9,
+    "platforms": [
+     {
+      "osm_way": 99059772,
+      "side": "right",
+      "edge_offset_m": 6.0,
+      "length_m": 120,
+      "shelter": "no"
+     },
+     {
+      "osm_way": 99059859,
+      "side": "left",
+      "edge_offset_m": 3.0,
+      "length_m": 120,
+      "shelter": "no"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 12897.8,
+    "lat": 47.5527591,
+    "lon": 19.2704087,
+    "x": 10016.49,
+    "y": 5488.5,
+    "platforms": [
+     {
+      "osm_way": 99059772,
+      "side": "left",
+      "edge_offset_m": 3.3,
+      "length_m": 120,
+      "shelter": "no"
+     },
+     {
+      "osm_way": 99059859,
+      "side": "right",
+      "edge_offset_m": 5.8,
+      "length_m": 120,
+      "shelter": "no"
+     }
+    ]
+   },
+   "minutes_from_ors": 24.0
+  },
+  {
+   "index": 13,
+   "name": "Szilasliget",
+   "outbound": {
+    "s_m": 13820.1,
+    "lat": 47.5688223,
+    "lon": 19.2753653,
+    "x": 10384.36,
+    "y": 7275.43,
+    "platforms": [
+     {
+      "osm_way": 99059825,
+      "side": "left",
+      "edge_offset_m": 2.2,
+      "length_m": 122,
+      "surface": "asphalt",
+      "ref": "A",
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 492092475,
+      "side": "right",
+      "edge_offset_m": 7.4,
+      "length_m": 123,
+      "surface": "asphalt",
+      "ref": "B",
+      "shelter": "no"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 10984.6,
+    "lat": 47.5680742,
+    "lon": 19.2746023,
+    "x": 10327.19,
+    "y": 7192.09,
+    "platforms": [
+     {
+      "osm_way": 99059825,
+      "side": "right",
+      "edge_offset_m": 6.0,
+      "length_m": 122,
+      "surface": "asphalt",
+      "ref": "A",
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 492092475,
+      "side": "left",
+      "edge_offset_m": 3.7,
+      "length_m": 123,
+      "surface": "asphalt",
+      "ref": "B",
+      "shelter": "no"
+     }
+    ]
+   },
+   "minutes_from_ors": 26.0
+  },
+  {
+   "index": 14,
+   "name": "Mogyoród",
+   "outbound": {
+    "s_m": 17039.9,
+    "lat": 47.5967818,
+    "lon": 19.2717468,
+    "x": 10103.23,
+    "y": 10383.12,
+    "platforms": [
+     {
+      "osm_way": 99059657,
+      "side": "right",
+      "edge_offset_m": 7.1,
+      "length_m": 117,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059693,
+      "side": "left",
+      "edge_offset_m": 0.0,
+      "length_m": 140,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 7727.4,
+    "lat": 47.5961989,
+    "lon": 19.2716241,
+    "x": 10094.18,
+    "y": 10318.29,
+    "platforms": [
+     {
+      "osm_way": 99059657,
+      "side": "left",
+      "edge_offset_m": 2.2,
+      "length_m": 116,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059693,
+      "side": "left",
+      "edge_offset_m": 0.1,
+      "length_m": 140,
+      "shelter": "yes"
+     }
+    ]
+   },
+   "minutes_from_ors": 31.0
+  },
+  {
+   "index": 15,
+   "name": "Szentjakab",
+   "outbound": {
+    "s_m": 18546.6,
+    "lat": 47.5973428,
+    "lon": 19.290236,
+    "x": 11493.46,
+    "y": 10449.63,
+    "platforms": [
+     {
+      "osm_way": 99059775,
+      "side": "left",
+      "edge_offset_m": 2.5,
+      "length_m": 142,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059950,
+      "side": "right",
+      "edge_offset_m": 5.8,
+      "length_m": 114,
+      "shelter": "no"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 6126.1,
+    "lat": 47.5972136,
+    "lon": 19.2906914,
+    "x": 11527.75,
+    "y": 10435.37,
+    "platforms": [
+     {
+      "osm_way": 99059775,
+      "side": "right",
+      "edge_offset_m": 6.0,
+      "length_m": 142,
+      "shelter": "yes"
+     },
+     {
+      "osm_way": 99059950,
+      "side": "left",
+      "edge_offset_m": 1.2,
+      "length_m": 114,
+      "shelter": "no"
+     }
+    ]
+   },
+   "minutes_from_ors": 34.0
+  },
+  {
+   "index": 16,
+   "name": "Gödöllő, Erzsébet park",
+   "outbound": {
+    "s_m": 22675.0,
+    "lat": 47.5951498,
+    "lon": 19.3412974,
+    "x": 15334.25,
+    "y": 10218.94,
+    "platforms": [
+     {
+      "osm_way": 99059621,
+      "side": "left",
+      "edge_offset_m": 2.0,
+      "length_m": 125,
+      "surface": "asphalt",
+      "ref": "A",
+      "shelter": "no"
+     },
+     {
+      "osm_way": 99059784,
+      "side": "right",
+      "edge_offset_m": 6.5,
+      "length_m": 126,
+      "surface": "asphalt",
+      "ref": "B",
+      "shelter": "yes"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 2123.1,
+    "lat": 47.5949389,
+    "lon": 19.340124,
+    "x": 15246.09,
+    "y": 10195.16,
+    "platforms": [
+     {
+      "osm_way": 99059621,
+      "side": "right",
+      "edge_offset_m": 6.2,
+      "length_m": 125,
+      "surface": "asphalt",
+      "ref": "A",
+      "shelter": "no"
+     },
+     {
+      "osm_way": 99059784,
+      "side": "left",
+      "edge_offset_m": 2.6,
+      "length_m": 126,
+      "surface": "asphalt",
+      "ref": "B",
+      "shelter": "yes"
+     }
+    ]
+   },
+   "minutes_from_ors": 40.0
+  },
+  {
+   "index": 17,
+   "name": "Gödöllő, Szabadság tér",
+   "outbound": {
+    "s_m": 23214.3,
+    "lat": 47.5974431,
+    "lon": 19.3475444,
+    "x": 15803.07,
+    "y": 10475.68,
+    "platforms": [
+     {
+      "osm_way": 99059792,
+      "side": "left",
+      "edge_offset_m": 0.6,
+      "length_m": 92,
+      "surface": "asphalt",
+      "ref": "A"
+     },
+     {
+      "osm_way": 789059398,
+      "side": "left",
+      "edge_offset_m": 2.6,
+      "length_m": 20,
+      "surface": "asphalt",
+      "ref": "A"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 1413.4,
+    "lat": 47.5978794,
+    "lon": 19.3483416,
+    "x": 15862.84,
+    "y": 10524.42,
+    "platforms": [
+     {
+      "osm_way": 99059648,
+      "side": "left",
+      "edge_offset_m": 2.2,
+      "length_m": 122,
+      "surface": "asphalt",
+      "ref": "B",
+      "shelter": "yes"
+     }
+    ]
+   },
+   "minutes_from_ors": 42.0
+  },
+  {
+   "index": 18,
+   "name": "Gödöllő, Palotakert",
+   "outbound": {
+    "s_m": 24056.5,
+    "lat": 47.5988007,
+    "lon": 19.3565302,
+    "x": 16478.22,
+    "y": 10629.24,
+    "platforms": [
+     {
+      "osm_way": 99059854,
+      "side": "left",
+      "edge_offset_m": 0.0,
+      "length_m": 124,
+      "shelter": "no"
+     },
+     {
+      "osm_way": 99059915,
+      "side": "right",
+      "edge_offset_m": 2.3,
+      "length_m": 121,
+      "shelter": "no"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 611.7,
+    "lat": 47.5984103,
+    "lon": 19.3566423,
+    "x": 16486.82,
+    "y": 10585.87,
+    "platforms": [
+     {
+      "osm_way": 99059854,
+      "side": "right",
+      "edge_offset_m": 2.0,
+      "length_m": 124,
+      "shelter": "no"
+     },
+     {
+      "osm_way": 99059915,
+      "side": "right",
+      "edge_offset_m": 0.3,
+      "length_m": 121,
+      "shelter": "no"
+     }
+    ]
+   },
+   "minutes_from_ors": 45.0
+  },
+  {
+   "index": 19,
+   "name": "Gödöllő",
+   "outbound": {
+    "s_m": 24705.9,
+    "lat": 47.5930979,
+    "lon": 19.357985,
+    "x": 16590.13,
+    "y": 9995.65,
+    "platforms": [
+     {
+      "osm_way": 1073411779,
+      "side": "left",
+      "edge_offset_m": 0.2,
+      "length_m": 143,
+      "height": "0.4",
+      "surface": "paving_stones",
+      "shelter": "yes"
+     }
+    ]
+   },
+   "inbound": {
+    "s_m": 6.8,
+    "lat": 47.5930979,
+    "lon": 19.357985,
+    "x": 16590.13,
+    "y": 9995.65,
+    "platforms": [
+     {
+      "osm_way": 1073411779,
+      "side": "right",
+      "edge_offset_m": 0.2,
+      "length_m": 143,
+      "height": "0.4",
+      "surface": "paving_stones",
+      "shelter": "yes"
+     }
+    ]
+   },
+   "minutes_from_ors": 47.0
+  }
+ ]
+}
