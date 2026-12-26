@@ -16,7 +16,7 @@ const SP: Record<string, { h: number; w: number; tint: V3 }> = {
 };
 const M = new Matrix4();
 /** a tő legkisebb távolsága a vágánytengelytől a magasság szerint: a korona se lógjon az űrszelvénybe */
-export const clearance = (h: number): number => (h < 3.3 ? 5.4 : h < 7 ? 7 : 8.6);
+export const clearance = (h: number): number => (h < 2.2 ? 4.4 : h < 3.3 ? 5 : h < 7 ? 6.2 : 7.4);
 
 export function trees(i: LayerInput): void {
   const { chunk, world, b } = i, e = env(world), { ox, oy, oh } = chunk, x0 = chunk.x0!, y0 = chunk.y0!, x1 = x0 + chunk.size!, y1 = y0 + chunk.size!, own = (x: number, y: number) => x >= x0 && x < x1 && y >= y0 && y < y1, paved = pavedIn(i);
@@ -48,17 +48,17 @@ export function trees(i: LayerInput): void {
   // erdő, bozót, gyümölcsös és a pálya menti gazdátlan sáv: egységes, zajjal ritkított rács
   const G = 5, cr = e.roads.cross.filter((c) => c.road.c.car && c.x > x0 - 30 && c.x < x1 + 30 && c.y > y0 - 30 && c.y < y1 + 30);
   for (let gx = Math.floor(x0 / G); gx * G < x1; gx++) for (let gy = Math.floor(y0 / G); gy * G < y1; gy++) {
-    const r = rng(hash(gx, gy, 7)), x = (gx + 0.15 + r() * 0.7) * G, y = (gy + 0.15 + r() * 0.7) * G, u = r(); if (!own(x, y)) continue; const dt = e.dTrack(x, y); if (dt < 5.4) continue; const p = e.poly(x, y), k = p?.kind;
+    const r = rng(hash(gx, gy, 7)), x = (gx + 0.15 + r() * 0.7) * G, y = (gy + 0.15 + r() * 0.7) * G, u = r(); if (!own(x, y)) continue; const dt = e.dTrack(x, y); if (dt < 4.4) continue; const p = e.poly(x, y), k = p?.kind;
     if (k === 'forest') {
-      if (u > (dt < 45 ? 0.62 : dt < 120 ? 0.36 : 0.2)) { if (dt < 55 && r() < 0.35 && free(x, y, 3.2, 1, dt)) put(r() < 0.6 ? 'env_bush' : 'env_thicket', x, y, 1.4 + r() * 1.8, r, dt); continue; }
+      if (u > (dt < 45 ? 0.74 : dt < 120 ? 0.36 : 0.2)) { if (dt < 55 && r() < 0.35 && free(x, y, 3.2, 1, dt)) put(r() < 0.6 ? 'env_bush' : 'env_thicket', x, y, 1.4 + r() * 1.8, r, dt); continue; }
       const m = rng(hash(p!.id))(), q = r(), sp = p!.t.leaf_type === 'needleleaved' ? (q < 0.8 ? 'env_spruce' : 'env_acacia') : m < 0.55 ? (q < 0.7 ? 'env_acacia' : q < 0.88 ? 'env_maple' : 'env_poplar') : q < 0.55 ? 'env_oak' : q < 0.8 ? 'env_maple' : 'env_acacia', h = SP[sp].h * (0.7 + r() * 0.42) * (dt < 12 ? 0.6 : 1); if (free(x, y, h, 2.2, dt)) put(sp, x, y, h, r, dt); continue;
     }
     if (k === 'scrub') { if (u < 0.42 && free(x, y, 3.3, 1, dt)) put(u < 0.2 ? 'env_bush' : 'env_thicket', x, y, 1.3 + r() * 1.9, r, dt); else if (u > 0.93 && free(x, y, 10, 2, dt)) put('env_acacia', x, y, 5 + r() * 5, r, dt); continue; }
     if (k === 'orchard') { if (u < 0.3 && free(x, y, 5, 2, dt)) put('env_maple', x, y, 3.5 + r() * 1.5, r, dt); continue; }
     if (k === 'farm' || k === 'water' || k === 'paved') continue;
     if (dt < 34) {
-      const s = world.track.out.project(x, y, 60); if (!s || cr.some((c) => Math.hypot(c.x - x, c.y - y) < 26)) continue; if (u > lineside(s.s) * smooth(34, 22, dt) * smooth(0.35, 0.75, wave(s.s, s.d < 0 ? 1 : 2)) * (k === 'grass' || k === 'yard' ? 0.5 : 1)) continue;
-      const big = dt > 9 && r() < 0.24 + 0.3 * smooth(12, 20, dt), h = big ? 6 + r() * 8 : 1.2 + r() * 2, sp = big ? (r() < 0.62 ? 'env_acacia' : r() < 0.6 ? 'env_maple' : 'env_poplar') : r() < 0.55 ? 'env_bush' : 'env_thicket'; if (free(x, y, h, big ? 2.6 : 1.2, dt)) put(sp, x, y, h, r, dt); continue;
+      const s = world.track.out.project(x, y, 60); if (!s || cr.some((c) => Math.hypot(c.x - x, c.y - y) < 26)) continue; const ls = lineside(s.s), wall = ls > 1; if (u > Math.min(0.92, ls * smooth(34, 22, dt) * smooth(0.35 - 0.5 * Math.max(0, ls - 0.9), 0.75 - 0.35 * Math.max(0, ls - 0.9), wave(s.s, s.d < 0 ? 1 : 2)) * (k === 'grass' || k === 'yard' ? 0.5 : 1))) continue;
+      const big = dt > (wall ? 7.4 : 9) && r() < (wall ? 0.5 : 0.24) + 0.3 * smooth(12, 20, dt), h = big ? 6 + r() * 8 : dt < 5.2 ? 1 + r() * 1.1 : 1.2 + r() * 2, sp = big ? (r() < 0.62 ? 'env_acacia' : r() < 0.6 ? 'env_maple' : 'env_poplar') : r() < 0.55 ? 'env_bush' : 'env_thicket'; if (free(x, y, h, big ? 2.6 : 1.2, dt)) put(sp, x, y, h, r, dt); continue;
     }
     if (!k && u < 0.02 + 0.03 * wave(x * 0.7 + y, 3) && free(x, y, 13, 3, dt)) put(r() < 0.4 ? 'env_acacia' : r() < 0.5 ? 'env_maple' : 'env_poplar', x, y, 6 + r() * 7, r, dt); else if (k === 'grass' && u < 0.05 && free(x, y, 12, 3, dt)) put(r() < 0.5 ? 'env_maple' : r() < 0.5 ? 'env_oak' : 'env_chestnut', x, y, 7 + r() * 5, r, dt);
   }
@@ -77,13 +77,15 @@ function tufts({ chunk, world, b }: LayerInput, e: Env, paved: (x: number, y: nu
     for (let q = 0; q < 5; q++) {
       const D = -(3.1 + q * 1.25 + r() * 1.1), al = (r() - 0.5) * GR, x = p.x + sx * D - cx * al, y = p.y + cx * D + sx * al, u = r(), lush = wave(s, 8) * 0.6 + r() * 0.5, a = r() * 3.14, w = 0.8 + r() * 0.7, j = 0.8 + r() * 0.3, z = r();
       if (u > 0.9 || x < x0 || x >= x1 || y < y0 || y >= y1 || e.dTrack(x, y) < 2.9 || e.roads.edge(x, y) < 0.3 || e.dPlatform(x, y) < 0.6 || e.dBuilding(x, y) < 0.4 || paved(x, y)) continue;
-      const k = lush > 0.94 && q > 1 ? 'env_weeds' : lush > 0.78 ? 'env_grass' : 'env_dry', h = (k === 'env_weeds' ? 0.7 : 0.55) + z * 0.6 - (q ? 0 : 0.25), C = Math.cos(a) * w, S = Math.sin(a) * w; M.set(C, 0, S, x - ox, 0, h, 0, e.surf(x, y) - 0.03 - oh, -S, 0, C, -(y - oy), 0, 0, 0, 1); b.inst(k, M, [0, 75], [j * 0.9, j * 0.85, j * 0.78]);
+      const k = lush > 0.86 && q > 1 ? 'env_weeds' : lush > 0.3 ? 'env_grass' : 'env_dry', h = (k === 'env_weeds' ? 0.7 : 0.55) + z * 0.6 - (q ? 0 : 0.25), C = Math.cos(a) * w, S = Math.sin(a) * w; M.set(C, 0, S, x - ox, 0, h, 0, e.surf(x, y) - 0.03 - oh, -S, 0, C, -(y - oy), 0, 0, 0, 1); b.inst(k, M, [0, 75], [j * 0.9, j * 0.85, j * 0.78]);
     }
   }
 }
 const species = (t: Tags, r: R): string => { const s = `${t.genus ?? ''} ${t.species ?? ''} ${t['species:hu'] ?? ''}`.toLowerCase(); if (t.leaf_type === 'needleleaved' || /pic|pin|abies|thuja|fenyő/.test(s)) return 'env_spruce'; if (/popul|nyár/.test(s)) return 'env_poplar'; if (/querc|tilia|tölgy|hárs/.test(s)) return 'env_oak'; if (/robin|sophor|gledit|akác/.test(s)) return 'env_acacia'; if (/aescul|gesztenye/.test(s)) return 'env_chestnut'; const q = r(); return q < 0.36 ? 'env_maple' : q < 0.58 ? 'env_oak' : q < 0.76 ? 'env_acacia' : q < 0.9 ? 'env_poplar' : 'env_chestnut'; };
 /** a pálya menti növényzet sűrűsége km szerint, a megállóknál készült fotók alapján (C) */
-const lineside = (km: number): number => (km < 300 ? 0.1 : km < 1500 ? 0.35 : km < 3000 ? 0.45 : km < 9000 ? 0.52 : km < 12100 ? 0.5 : km < 20600 ? 0.9 : km < 23100 ? 0.75 : 0.5);
+const LINESIDE: [number, number][] = [ // [km-ig, sűrűség]; 1 fölött összefüggő zöldfal. B: 2023-as fotók (Rákosfalva–Nagyicce, Cinkota–Ilonatelep „zöld alagút”, Kistarcsa, Szentjakab), a többi C
+  [300, 0.12], [1350, 0.45], [2150, 0.95], [3100, 0.6], [4300, 0.62], [5400, 0.6], [6150, 0.7], [6450, 0.15], [7550, 1.5], [9000, 0.75], [9750, 0.7], [10600, 0.85], [10800, 0.3], [11800, 0.85], [12050, 0.35], [13650, 1.25], [13950, 0.6], [16900, 1.35], [17150, 0.7], [18350, 1.35], [18700, 1.7], [20300, 1.45], [20800, 0.6], [22500, 1.25], [23150, 0.8], [24000, 0.55], [1e9, 0.35]];
+const lineside = (km: number): number => LINESIDE.find((q) => km < q[0])![1];
 const wave = (s: number, side: number): number => 0.5 + 0.28 * Math.sin(s * 0.031 + side * 2.1) + 0.17 * Math.sin(s * 0.083 + side * 5.3) + 0.12 * Math.sin(s * 0.19 + side);
 /** burkolt felületek (parkoló, sportpálya, tér) a darabban: ide nem kerül növény */
 function pavedIn({ chunk, world }: LayerInput): (x: number, y: number) => boolean {

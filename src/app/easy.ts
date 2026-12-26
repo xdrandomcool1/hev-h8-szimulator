@@ -49,7 +49,7 @@ export class EasyDriver {
     const L = -Math.min(0, this.handle);
     if (v < 0.4) { set('villamosfek', 0); set('knorr', 8); return; } // álló vonat: magától befékezve marad
     if (L === 0) { const ex = v - lookLimit(w.net.path(w.dir), sim.player.s); this.guard = ex > (this.guard ? 0.6 : 1.8); set('villamosfek', this.guard ? (ex > 5 ? 3 : 2) : 0); set('knorr', 1); return; }
-    const slow = v < 9, help = v > lookLimit(w.net.path(w.dir), sim.player.s) + 1.8 ? 1 : 0; this.guard = !!help && L < 3; set('villamosfek', slow ? 0 : Math.min(4, L + 1 + help)); set('knorr', slow ? 3 + L * 2 : 1);
+    const slow = v < 9, ex = v - lookLimit(w.net.path(w.dir), sim.player.s), help = ex > 3.6 ? 2 : ex > 1.2 ? 1 : 0; this.guard = !!help && L < 3; set('villamosfek', slow ? 0 : Math.min(4, L + 1 + help)); set('knorr', slow ? 3 + L * 2 : 1);
   }
 }
 

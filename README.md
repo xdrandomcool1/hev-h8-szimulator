@@ -1,0 +1,66 @@
+# H8 HÉV szimulátor
+
+Vezetőállás-szimulátor a budapesti H8-as HÉV-ről: Örs vezér tere – Gödöllő, 24,7 km, 20 megálló, LEW MXA motorvonat. Böngészőben vagy Mac-alkalmazásként fut, internet nélkül is.
+
+A nyomvonal, az utak és az épületek alaprajza OpenStreetMap-adatból készült, méterben, rövidítés nélkül. A megállók Wikimedia Commons-fotók alapján egyedi modellek. Hogy mi mért adat, mi fotóról levezetett és mi becslés, azt a [docs/PONTOSSAG.md](docs/PONTOSSAG.md) írja le.
+
+> Magáncélú hobbiprojekt. Nem a BKK, a BKV vagy a MÁV-HÉV terméke.
+
+## Telepítés Macre
+
+1. Töltsd le a legfrissebb `.dmg` fájlt a [Releases](../../releases) oldalról (Apple Silicon és Intel).
+2. Nyisd meg, és húzd a **H8 HÉV** ikont az Alkalmazások mappába.
+3. Az alkalmazás nincs Apple-fejlesztői tanúsítvánnyal aláírva. Ha a macOS nem engedi megnyitni: Rendszerbeállítások → Adatvédelem és biztonság → „Megnyitás mindenképp”.
+
+## Futtatás forrásból
+
+Node.js 24 vagy újabb kell hozzá.
+
+```bash
+npm install
+npm run dev
+```
+
+## Vezetés
+
+A bal oldali kártya mindig kiírja a következő teendőt és a hozzá tartozó gombot.
+
+| Egyszerű vezetés | |
+|---|---|
+| <kbd>W</kbd> vagy <kbd>↑</kbd> | gáz, a kar egy fokkal előre |
+| <kbd>S</kbd> vagy <kbd>↓</kbd> | fék, a kar egy fokkal hátra |
+| <kbd>X</kbd> vagy <kbd>0</kbd> | gurulás |
+| <kbd>E</kbd> | ajtók nyitása és zárása |
+| <kbd>R</kbd> | tolatás, ha túlfutottál a megállón |
+
+| Általános | |
+|---|---|
+| <kbd>Tab</kbd> | térkép az összes vonattal |
+| <kbd>1</kbd>–<kbd>4</kbd> | fülke, utastér, külső, szabad kamera |
+| <kbd>5</kbd> | váltás egyszerű és valódi fülke között |
+| <kbd>6</kbd> | időjárás |
+| <kbd>Q</kbd> | automata vezető |
+| <kbd>Szóköz</kbd> | kürt |
+| <kbd>⌫</kbd> | vészfék |
+| <kbd>H</kbd> / <kbd>Esc</kbd> | súgó / menü |
+
+A valódi fülkében a villa, a menetgomb, a villamos fék és a Knorr-légfék külön kezelhető; a teljes kiosztás a játék súgójában van.
+
+## Fejlesztés
+
+| Parancs | |
+|---|---|
+| `npm test` | tesztek |
+| `npm run build` | webes build a `dist` mappába |
+| `npm run app` | Mac-alkalmazás a `release` mappába |
+| `npm run data` | játékadatok újraépítése a `reference/data` forrásaiból |
+
+Felépítés: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md).
+
+## Források
+
+- Térkép: © [OpenStreetMap közreműködők](https://www.openstreetmap.org/copyright), ODbL 1.0
+- Domborzat: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 és © Airbus Defence and Space GmbH 2014–2018, az EU és az ESA Copernicus programja
+- Menetrend: BKK GTFS
+- Fotók: Wikimedia Commons, szerzőnként és licencenként: [reference/photos/LICENCEK.md](reference/photos/LICENCEK.md)
+- [three.js](https://threejs.org) (MIT)

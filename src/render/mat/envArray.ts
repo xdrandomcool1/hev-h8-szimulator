@@ -74,11 +74,13 @@ uniform sampler2DArray envA, envN; uniform sampler2D hevNoise; varying vec2 vEnv
 	vec2 P = vec2(vEnvP.x, -vEnvP.z), uv1 = P * 0.25, uv2 = vec2(P.y - P.x * 0.5, P.x + P.y * 0.5) * 0.056, dx1 = dFdx(uv1), dy1 = dFdy(uv1), dx2 = dFdx(uv2), dy2 = dFdy(uv2);
 	vec4 n1 = texture2D(hevNoise, P * 0.004), n2 = texture2D(hevNoise, P * 0.036);
 	float w[6]; w[1] = vColor.r; w[2] = vColor.g; w[3] = vColor.b; w[4] = vEnvW.x; w[5] = vEnvW.y; w[0] = max(0.0, 1.0 - w[1] - w[2] - w[3] - w[4] - w[5]);
-	{ float k = w[0] * smoothstep(0.42, 0.78, n1.r * 0.6 + n2.g * 0.4) * 0.75; w[0] -= k; w[1] += k; } // foltokban kiégett gyep
+	{ float k = w[0] * smoothstep(0.42, 0.78, n1.r * 0.6 + n2.g * 0.4) * 0.22; w[0] -= k; w[1] += k; } // foltokban kiégett gyep
+	{ float k = w[1] * 0.66; w[1] -= k; w[0] += k; } // május: a gyep nagy része zöld (B, a megállófotók)
 	vec3 c = vec3(0.0); envNr = vec2(0.0); float s = 0.0, far = smoothstep(18.0, 120.0, length(vViewPosition));
 	for (int i = 0; i < 6; i++) {
 		if (w[i] < 0.02) continue;
 		vec3 a = mix(textureGrad(envA, vec3(uv1, float(i)), dx1, dy1).rgb, textureGrad(envA, vec3(uv2, float(i)), dx2, dy2).rgb, 0.3 + 0.55 * far);
+		if (i == 0) a *= vec3(0.80, 1.10, 0.62);
 		float q = w[i] * w[i] * (0.35 + dot(a, vec3(0.9)) + (n2.a - 0.5) * 0.2 + n2.r * 0.4);
 		c += a * q; s += q; if (far < 0.95) envNr += (textureGrad(envN, vec3(uv1, float(i)), dx1, dy1).rg * 2.0 - 1.0) * q;
 	}
