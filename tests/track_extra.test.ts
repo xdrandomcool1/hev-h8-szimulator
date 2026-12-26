@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { world } from './world.ts';
 import { trackLayers } from '../src/world/layers/track.ts';
-import { planOf } from '../src/world/layers/track_plan.ts';
+import { CROSS_REACH, clusterCrossings, crossHalf, planOf } from '../src/world/layers/track_plan.ts';
 import { MeshBuilder } from '../src/core/mesh.ts';
 import { SignAtlas } from '../src/core/signs.ts';
 
@@ -25,5 +25,46 @@ describe('pályaréteg', () => {
   });
   it('felsővezeték-oszlop nincs az űrszelvényben', () => {
     const P = planOf(w); let n = 0; const close: string[] = []; for (const s of P.supports) for (const m of s.masts) { const p = P.lines[s.line].path.at(s.s), x = p.x + Math.sin(p.heading) * m, y = p.y - Math.cos(p.heading) * m; n++; const d = Math.min(9, ...P.near(x, y, 5).map((q) => q.dist)); if (d < 1.6) close.push(`${s.type} ${s.km.toFixed(0)}: ${d.toFixed(2)}`); } expect(n).toBeGreaterThan(400); expect(close).toEqual([]);
+  });
+  it('villamosított vágány szabad végén van horgony, a munkavezeték magassága contactHeight', () => {
+    const P = planOf(w), net = w.track, miss: string[] = [];
+    for (const L of P.lines) {
+      if (!L.wired) continue; const l = P.attach.get(L.i) ?? [], shed = L.data?.shed ?? [];
+      const nearShed = (s: number) => shed.some(([a, b]) => s > a - 2 && s < b + 2);
+      const mastNear = (s: number) => l.some((e) => Math.abs(e.s - s) < 6 && (P.supports[e.sup]?.masts.length ?? 0) > 0) || P.supports.some((q) => q.line === L.i && Math.abs(q.s - s) < 6 && q.masts.length);
+      if (!nearShed(L.s0 + 1.3) && !l.some((e) => e.s - L.s0 < 5)) miss.push(`fej ${L.i}`);
+      if (!nearShed(L.s1 - 1.3) && !l.some((e) => L.s1 - e.s < 5)) miss.push(`vég ${L.i} ${L.s1.toFixed(0)}`);
+      if (!nearShed(L.s0 + 1.3) && !mastNear(L.s0 + 1.3)) miss.push(`horgonyfej ${L.i}`);
+      if (!nearShed(L.s1 - 1.3) && !mastNear(L.s1 - 1.3)) miss.push(`horgonyvég ${L.i} ${L.s1.toFixed(0)}`);
+    }
+    expect(miss).toEqual([]);
+    expect(net.contactHeight(900)).toBeCloseTo(5.65, 5);
+    expect(net.contactHeight(1172)).toBeGreaterThan(5.8);
+    expect(net.contactHeight(1481)).toBeLessThan(5.3);
+  });
+  it('mellékvágány átjárójánál a burkolat a vágányra vetül, a gödöllői csonka a fővágányon fekszik', () => {
+    const P = planOf(w), ostor = w.track.crossings.filter((c) => c.kind === 'road' && Math.abs(c.km - 6559) < 3);
+    const hit = ostor.flatMap((c) => P.near(c.x, c.y, 8)).find((h) => h.line.kind === 'hev' && h.dist < 1.2);
+    expect(hit, 'Ostoros mellékvágány').toBeTruthy();
+    const bak = P.lines.find((L) => L.data?.disused && L.path.length < 40 && L.path.project(16592.1, 9989.1, 2));
+    expect(bak, 'gödöllői csonka').toBeTruthy();
+    const p = bak!.path.at(bak!.path.length - 1), d = Math.min(w.track.out.project(p.x, p.y, 3)?.dist ?? 9, w.track.in.project(p.x, p.y, 3)?.dist ?? 9);
+    expect(d).toBeLessThan(0.55);
+  });
+  it('az átjáró félhossza fedi az útszélességet, a Rákos-patak névvel szerepel', () => {
+    const c = w.track.crossings.find((q) => q.kind === 'road' && Math.abs(q.km - 2711) < 3)!;
+    expect(crossHalf(c, w.track.out.at(c.km).heading)).toBeGreaterThan((c.roadWidth ?? 4) / 2);
+    expect(w.track.unders.some((u) => /Rákos-patak/.test(u.name ?? ''))).toBe(true);
+    expect(w.track.out.data.structures.some((s) => s.kind === 'bridge' && s.s0 < 5900 && s.s1 > 5890)).toBe(true);
+  });
+  it('egy útátjáró vágányonkénti OSM-csomópontjai egy telephelyre esnek, Cinkotán a szélső vágány is burkolt', () => {
+    const sites = clusterCrossings(w.track.crossings.filter((c) => c.kind === 'road'));
+    const ostor = sites.find((s) => Math.abs(s.km - 6559) < 2);
+    expect(ostor?.members.length).toBeGreaterThanOrEqual(3);
+    expect(sites.find((s) => Math.abs(s.km - 13314) < 2)?.members.length).toBeGreaterThanOrEqual(2);
+    const P = planOf(w), reach = ostor!.members.flatMap((m) => P.near(m.x, m.y, CROSS_REACH));
+    expect(reach.some((h) => h.line.kind === 'hev' && h.dist < 1.2)).toBe(true);
+    const L = P.lines.find((q) => q.key === 26)!;
+    expect(P.supports.some((s) => s.line === L.i && Math.abs(s.s - (L.s1 - 1.3)) < 6 && s.masts.length)).toBe(true);
   });
 });

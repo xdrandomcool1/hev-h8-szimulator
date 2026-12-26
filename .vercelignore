@@ -1,0 +1,9 @@
+reference
+out
+docs
+tools
+tests
+node_modules
+dist
+.vite
+*.md

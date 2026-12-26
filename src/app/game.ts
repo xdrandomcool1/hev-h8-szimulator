@@ -42,7 +42,9 @@ export class Game {
     this.perf = new PerfPanel(this.view); this.onPerf = () => this.perf.toggle();
     const dir = param('dir', 'out') as TrackId;
     this.run({ dir, station: paramNum('station', dir === 'in' ? 19 : 0), units: paramNum('units', 1) as 1 | 2, livery: param('livery', 'turquoise') as 'dark' | 'turquoise', timeOfDay: paramNum('time', 14) * 3600, day: param('day', 'weekday') as StartOptions['day'], auto: flag('auto') });
-    this.mode = param('view', 'cab') as CamMode; await this.view.init(); this.ui.loading(null); this.bind();
+    this.mode = param('view', 'cab') as CamMode; await this.view.init(); this.placeCamera(); this.ui.loading('Környezet betöltése…');
+    for (let i = 0; i < 500 && !this.view.ready(700); i++) { this.tick(0); await new Promise((ok) => setTimeout(ok, 40)); }
+    this.ui.loading(null); this.bind();
     (window as unknown as { __hev: unknown }).__hev = this.api();
     if (!auto) { this.mode = 'outside'; this.yaw = 2.4; this.paused = true; this.openMenu(false); }
     let last = performance.now();

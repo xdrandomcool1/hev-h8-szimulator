@@ -58,15 +58,28 @@ export function buildCatenary(i: LayerInput, P: Plan): void {
   for (const S of P.supports) if (own(S.km)) support(i, P, S);
   const W: Range = [0, 420], F: Range = [420, 1500], tube = (pts: V3[], r: Range, seg = 3) => b.use('trk_wire', r, false).color(1).tube(pts, 0.0065, seg, false);
   const wires = (line: number, A: Attach, B: Attach | null, tail = 0) => {
-    const L = P.lines[line], pa = L.path.at(A.s), pb = B ? L.path.at(B.s) : L.path.at(A.s + tail), ha = net.contactHeight(A.km), hb = B ? net.contactHeight(B.km) : ha + 0.9, len = Math.hypot(pb.x - pa.x, pb.y - pa.y); if (len < 1 || len > 90) return;
+    const L = P.lines[line], pa = L.path.at(A.s), pb = B ? L.path.at(B.s) : L.path.at(A.s + tail), kmB = B ? B.km : (L.key === 'out' ? A.s + tail : L.key === 'in' ? net.toKm('in', A.s + tail) : A.km), ha = net.contactHeight(A.km), hb = net.contactHeight(kmB), len = Math.hypot(pb.x - pa.x, pb.y - pa.y); if (len < 1 || len > 90) return;
     const u = at3({ ...pa, cant: 0 }, A.lat, ha, ox, oy, oh), v = at3({ ...pb, cant: 0 }, B ? B.lat : 0, hb, ox, oy, oh), sag = Math.min(SYS - 0.2, 0.52 * (len / 50) ** 2), P3 = (t: number, up: number): V3 => [u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t + up, u[2] + (v[2] - u[2]) * t], M = (t: number) => SYS - 4 * sag * t * (1 - t), n = Math.max(4, Math.round(len / 5));
-    if (!B) { tube([u, P3(1, 0)], [0, 600]); tube([P3(0, SYS), P3(1, 0.05)], [0, 600]); return; }
+    if (!B) {
+      // horgony: a munkavezeték contactHeight-en a végponti oszlopig fut, onnan a tartóra köt
+      const mast = P.supports.find((q) => q.line === line && Math.abs(q.s - (A.s + tail)) < 8 && q.masts.length);
+      const hookP = mast ? L.path.at(mast.s) : pb, hook = mast ? at3({ ...hookP, cant: 0 }, mast.masts[0], net.contactHeight(mast.km) + 0.12, ox, oy, oh) : v;
+      tube([u, v], [0, 600]); tube([P3(0, SYS), P3(1, SYS * 0.4)], [0, 600]);
+      if (mast) { tube([v, hook], [0, 600]); tube([P3(1, SYS * 0.4), hook], [0, 600]); }
+      return;
+    }
     tube([u, v], [0, 1500]); tube(Array.from({ length: n + 1 }, (_, k) => P3(k / n, M(k / n))), W); tube(Array.from({ length: 4 }, (_, k) => P3(k / 3, M(k / 3))), F);
     // függesztők: V alakú pár (fotó: Sashalom, Cinkota)
     const nd = Math.max(2, Math.round(len / 6.5)); for (let k = 0; k < nd; k++) { const t = (k + 0.5) / nd, dt = 0.32 / len; for (const s of [-1, 1]) tube([P3(t, 0), P3(t + s * dt, M(t + s * dt))], [0, 110]); }
   };
   for (const [line, l] of P.attach) {
-    const L = P.lines[line], shed = L.data?.shed ?? []; for (let k = 0; k < l.length; k++) { if (!own(l[k].km)) continue; if (k + 1 < l.length) { const m = (l[k].s + l[k + 1].s) / 2; if (l[k + 1].s - l[k].s < 80 && !shed.some(([a, z]) => m > a && m < z)) wires(line, l[k], l[k + 1]); } else if (L.path.length - l[k].s > 3) wires(line, l[k], null, Math.min(16, L.path.length - l[k].s)); if (k === 0 && l[k].s > 3 && L.key !== 'out') wires(line, l[k], null, -Math.min(16, l[k].s)); }
+    const L = P.lines[line], shed = L.data?.shed ?? [], inShed = (s: number) => shed.some(([a, z]) => s > a && s < z);
+    for (let k = 0; k < l.length; k++) {
+      if (!own(l[k].km)) continue;
+      if (k + 1 < l.length) { const m = (l[k].s + l[k + 1].s) / 2; if (l[k + 1].s - l[k].s < 80 && !shed.some(([a, z]) => m > a && m < z)) wires(line, l[k], l[k + 1]); }
+      else if (L.s1 - l[k].s > 0.9 && !inShed((l[k].s + L.s1) / 2)) wires(line, l[k], null, Math.min(18, L.s1 - l[k].s - 0.4));
+      if (k === 0 && l[k].s - L.s0 > 0.9 && !inShed((L.s0 + l[k].s) / 2)) wires(line, l[k], null, -Math.min(18, l[k].s - L.s0 - 0.4));
+    }
   }
   // tápvezetékek az oszlopcsúcsokon
   const T = P.supports.filter((q) => q.feeders && q.masts.length && q.line === 0).sort((a, z) => a.km - z.km), topOf = (S: Support) => { const hc = net.contactHeight(S.km), mx = Math.max(0, ...S.arms.map((a) => a.dh)); return S.type === 'portal' ? hc + mx + 1.76 : hc + mx + 1.9; };

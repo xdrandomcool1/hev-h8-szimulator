@@ -36,6 +36,54 @@ export function props(inp: LayerInput): void {
     const t = n.t, g = e.surf(n.x, n.y); if (e.dTrack(n.x, n.y, 10, true) < 2.6) continue; const face = (hash(n.i) % 628) / 100;
     if (t.highway === 'street_lamp') place('env_lamp', n.x, n.y, g, face, [0, 800]); else if (t.power === 'pole' || t.man_made === 'utility_pole') place('env_pole', n.x, n.y, g, face, [0, 600]); else if (t.power === 'tower') place('env_tower', n.x, n.y, g, face, [0, 1e9]);
   }
+  // buszmegálló és reklám: OSM-pont, méret és tájolás C, ha nincs direction
+  const faceRoad = (x: number, y: number): { a: number; x: number; y: number } => {
+    let md = 42, fx = 0, fy = 1, px = x, py = y, hw = 3, rdx = 1, rdy = 0, hit = false, walkL = 0, walkR = 0;
+    for (const q of e.roads.seg.at(x, y)) {
+      if (!q.road.c.car) continue;
+      const t = Math.max(0, Math.min(1, ((x - q.x) * q.dx + (y - q.y) * q.dy) / q.l2)), X = q.x + q.dx * t, Y = q.y + q.dy * t, d = Math.hypot(x - X, y - Y);
+      if (d < md) { md = d; px = X; py = Y; hw = q.hw; rdx = q.dx; rdy = q.dy; walkL = q.road.walkL; walkR = q.road.walkR; fx = X - x; fy = Y - y; hit = true; if (d < 0.35) { fx = -q.dy; fy = q.dx; } }
+    }
+    if (!hit) return { a: (hash(Math.round(x * 10), Math.round(y * 10)) % 628) / 100, x, y };
+    let ox = x, oy = y;
+    const rl = Math.hypot(rdx, rdy) || 1, lx = -rdy / rl, ly = rdx / rl, left = (x - px) * lx + (y - py) * ly >= 0;
+    const walkOf = (isLeft: boolean) => (isLeft ? walkL : walkR), off = (w: number) => hw + (w > 0 ? 0.82 : 1.05);
+    // úttesten, vagy a járdán túl (Palotakert 009020 a parkban, járda nélküli oldalon): a járdás oldalra, ha van
+    if (md < hw + 0.85 || md > hw + 2.2) {
+      let useLeft = left;
+      if (walkOf(left) === 0 && walkOf(!left) > 0) useLeft = !left;
+      else if (e.roads.edge(x, y) < 0.35) {
+        const ax = px + lx * off(walkL), ay = py + ly * off(walkL), bx = px - lx * off(walkR), by = py - ly * off(walkR);
+        useLeft = e.dTrack(ax, ay, 12, true) >= e.dTrack(bx, by, 12, true);
+      }
+      const s = off(walkOf(useLeft)), sg = useLeft ? 1 : -1; ox = px + lx * s * sg; oy = py + ly * s * sg;
+      fx = px - ox; fy = py - oy;
+    }
+    const L = Math.hypot(fx, fy) || 1; return { a: Math.atan2(-fx / L, fy / L), x: ox, y: oy };
+  };
+  const adFace = (dir: string | undefined, x: number, y: number): number => {
+    if (dir) { const n = parseFloat(dir); if (Number.isFinite(n) && /^-?\d/.test(dir.trim())) { const r = (n * Math.PI) / 180; return Math.atan2(-Math.sin(r), Math.cos(r)); } const C: Record<string, [number, number]> = { N: [0, 1], NE: [Math.SQRT1_2, Math.SQRT1_2], E: [1, 0], SE: [Math.SQRT1_2, -Math.SQRT1_2], S: [0, -1], SW: [-Math.SQRT1_2, -Math.SQRT1_2], W: [-1, 0], NW: [-Math.SQRT1_2, Math.SQRT1_2] }, v = C[dir.toUpperCase()]; if (v) return Math.atan2(-v[0], v[1]); }
+    return faceRoad(x, y).a;
+  };
+  /** a példány sarkai és közepe a vágánytengelytől need m-nél távolabb legyen (a váró 4 m széles) */
+  const clearProp = (x: number, y: number, a: number, hx: number, hz: number, need: number): boolean => {
+    if (e.dTrack(x, y, 12, true) < need) return false; const c = Math.cos(a), s = Math.sin(a);
+    for (const lx of [-hx, hx]) for (const lz of [-hz, hz]) if (e.dTrack(x + lx * c + lz * s, y + lx * s - lz * c, 12, true) < 2.9) return false;
+    return true;
+  };
+  for (const n of world.osm.in(F.nodes, x0, y0, x1, y1)) {
+    const t = n.t; if (t.railway === 'platform') continue;
+    if (t.highway === 'bus_stop' || (t.public_transport === 'platform' && t.bus === 'yes')) {
+      if (e.dTrack(n.x, n.y, 12, true) < 2.9 || e.dBuilding(n.x, n.y) < 0.4) continue;
+      const p = faceRoad(n.x, n.y); if (!own(p.x, p.y) || e.dBuilding(p.x, p.y) < 0.4 || !clearProp(p.x, p.y, p.a, 0.25, 0.25, 3.2)) continue; const g = e.surf(p.x, p.y);
+      place('env_bus', p.x, p.y, g, p.a, [0, 520]); if (t.shelter === 'yes' && clearProp(p.x, p.y, p.a, 2.05, 0.85, 5.05)) place('env_shelter', p.x, p.y, g, p.a, [0, 420]);
+    } else if (t.advertising) {
+      if (e.dTrack(n.x, n.y, 12, true) < 3.2 || e.dBuilding(n.x, n.y) < 0.3 || e.roads.edge(n.x, n.y) < -0.4) continue;
+      const g = e.surf(n.x, n.y), a = adFace(t.direction, n.x, n.y), col = t.advertising === 'column' || t.advertising === 'totem';
+      if (!clearProp(n.x, n.y, a, col ? 0.7 : 1.85, col ? 0.7 : 0.2, col ? 3.6 : 4.2)) continue;
+      place(col ? 'env_adcol' : 'env_billboard', n.x, n.y, g, a, [0, col ? 380 : 640]);
+    }
+  }
   // közvilágítás a főutak mentén (a helye becslés)
   for (const r of e.roads.roads) { if (r.c.rank < 8 || r.c.rank > 10 || r.bridge || r.tunnel) continue; for (let s = 16; s < r.s[r.s.length - 1] - 4; s += 34) { let k = 0; while (k < r.s.length - 2 && r.s[k + 1] < s) k++; const L = r.s[k + 1] - r.s[k] || 1, t = (s - r.s[k]) / L, dx = (r.x[k + 1] - r.x[k]) / L, dy = (r.y[k + 1] - r.y[k]) / L, d = r.hw + 0.9, x = r.x[k] + dx * L * t + dy * d, y = r.y[k] + dy * L * t - dx * d; if (!own(x, y) || e.dTrack(x, y) < 3.4 || e.roads.edge(x, y, 4) < 0.4 || e.dBuilding(x, y) < 0.8 || e.dPlatform(x, y) < 0.3) continue; place('env_lamp', x, y, e.surf(x, y), Math.atan2(dy, dx) + Math.PI / 2, [0, 800]); } }
   b.color(1);

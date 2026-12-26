@@ -1,37 +1,273 @@
-// ALAPVÁLTOZAT: egyszerű mozgás és automata vezető. Gazdája a szimuláció-munkás. three-tól független.
-import type { TrackNetwork } from '../core/track.ts';
+// Valódi H8 szimuláció: fizika, vezetés, automata, forgalom, sorompó. three nélkül, Node-ban is fut.
+import type { TrackNetwork, TrackPath, TrackPoint } from '../core/track.ts';
 import type { StationData, TrainPose } from '../core/types.ts';
-import { KMH, clamp } from '../core/coords.ts';
+import { clamp } from '../core/coords.ts';
 import { Controls, type Indicators, type LampId, type SimEvent, type Simulation, type StartOptions } from './contract.ts';
+import { adhesionMu, airBrakeForce, consistMass, electricBrakeForce, parkingForce, resistN, tractForceN, VMAX } from './physics.ts';
+import { createAir, stepAir } from './pneumatics.ts';
+import { canStart, createDrive, stepDrive } from './drive.ts';
+import { nearStop, platformSide } from './doors.ts';
+import { createAuto, driveAuto, type AutoState } from './autopilot.ts';
+import { activeTraffic, fillH8Names, parseTimetable, pickPlayerTrip, type Trip } from './traffic.ts';
+import { buildCrossings, crossingState, stepCrossings, type CrossingRuntime } from './crossings.ts';
 
 export interface SimWorld { net: TrackNetwork; stations: StationData[]; timetable: unknown }
+
 const LAMPS: LampId[] = ['ajto_nyitva_bal', 'ajto_nyitva_jobb', 'ajto_zarva', 'legfek', 'rogzitofek', 'villamosfek', 'tulaaram', 'nincs_feszultseg', 'kompresszor', 'perdules', 'fordulatszam', 'fenyszoro'];
+const PT: TrackPoint = { x: 0, y: 0, h: 0, heading: 0, grade: 0, cant: 0 };
+
+function clockOf(t: number): string {
+  const x = ((t % 86400) + 86400) % 86400;
+  const h = Math.floor(x / 3600), m = Math.floor((x % 3600) / 60), s = Math.floor(x % 60);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function atStation(path: TrackPath, s: number, stations: StationData[]): number {
+  let best = 0, bd = 1e9;
+  for (let i = 0; i < path.data.stops.length; i++) {
+    const d = Math.abs(path.data.stops[i] - s);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return bd < 50 ? best : -1;
+}
 
 export function createSimulation(w: SimWorld, o: StartOptions): Simulation {
-  const path = w.net.path(o.dir), stops = path.data.stops, order = o.dir === 'out' ? 1 : -1;
+  const path = w.net.path(o.dir);
+  const order = o.dir === 'out' ? 1 : -1;
+  const lastIndex = o.dir === 'out' ? w.stations.length - 1 : 0;
+  const consist = consistMass(o.units);
+  const controls = new Controls();
   const events: SimEvent[] = [];
-  const pose: TrainPose = { id: 'player', spec: { units: o.units, livery: o.livery, numbers: ['911', '912'] }, track: o.dir, s: Math.max(stops[o.station], 1), dir: 1, speed: 0, doorL: 0, doorR: 0, headlight: 1, tail: true, interiorLight: true, panto: 1, destination: o.dir === 'out' ? 'Gödöllő' : 'Örs vezér tere', brakeLamp: false, parkingBrake: false };
-  const ind: Indicators = { speedKmh: 0, speedLimitKmh: 0, motorCurrent: 0, brakeCurrent: 0, lineVoltage: 1100, mainReservoir: 8, brakePipe: 5, brakeCylinder: 0, notch: 0, mode: '0', odometerM: 0, clock: '', lamps: Object.fromEntries(LAMPS.map((l) => [l, false])) as Record<LampId, boolean>, display: '', nextStop: '' };
-  let next = o.station + order, dwell = 5, time = o.timeOfDay;
-  const valid = (i: number) => i >= 0 && i < stops.length;
-  return {
-    controls: new Controls(), indicators: ind, player: pose, traffic: [], auto: o.auto,
-    get time() { return time; }, set time(v) { time = v; },
-    get nextStation() { return clamp(next, 0, stops.length - 1); },
-    get distanceToStop() { return valid(next) ? stops[next] - pose.s : 0; },
-    step(dt) {
-      time += dt; ind.speedLimitKmh = path.speedAt(pose.s);
-      if (this.auto) {
-        if (dwell > 0) { dwell -= dt; pose.speed = 0; }
-        else if (valid(next)) {
-          const d = stops[next] - pose.s, look = Math.min(...[0, 40, 80, 120, 160].map((q) => Math.sqrt((path.speedAt(pose.s + q) * KMH) ** 2 + 2 * 0.7 * q)));
-          const target = Math.min(look, Math.sqrt(Math.max(0, 2 * 0.7 * d)));
-          pose.speed = clamp(target, pose.speed - 1.0 * dt, pose.speed + 0.5 * dt);
-          if (d < 0.3) { pose.speed = 0; dwell = 20; events.push({ type: 'arrive', station: next }); next += order; if (!valid(next)) events.push({ type: 'finish' }); }
-        } else pose.speed = 0;
-      }
-      pose.s = Math.min(path.length, pose.s + pose.speed * dt); ind.speedKmh = pose.speed / KMH; ind.odometerM += pose.speed * dt;
-    },
-    drainEvents: () => events.splice(0), crossing: () => ({ barrier: 0, warning: false }),
+  const air = createAir();
+  const drive = createDrive();
+  const trips: Trip[] = parseTimetable(w.timetable, o.day);
+  fillH8Names(w.stations);
+  const skipTrip = pickPlayerTrip(trips, w.stations, o.dir, o.station, o.timeOfDay);
+  const crossings: CrossingRuntime[] = buildCrossings(w.net);
+
+  const startS = path.data.stops[o.station] ?? 1;
+  const pose: TrainPose = {
+    id: 'player', spec: { units: o.units, livery: o.livery, numbers: o.units === 2 ? ['911', '912'] : ['911'] },
+    track: o.dir, s: startS, dir: 1, speed: 0, doorL: 0, doorR: 0,
+    headlight: 1, tail: true, interiorLight: true, panto: 1,
+    destination: o.dir === 'out' ? 'Gödöllő' : 'Örs vezér tere', brakeLamp: false, parkingBrake: true,
   };
+
+  const lamps = Object.fromEntries(LAMPS.map((l) => [l, false])) as Record<LampId, boolean>;
+  const ind: Indicators = {
+    speedKmh: 0, speedLimitKmh: path.speedAt(startS), motorCurrent: 0, brakeCurrent: 0, lineVoltage: 1100,
+    mainReservoir: 8, brakePipe: 5, brakeCylinder: 0, notch: 0, mode: '0', odometerM: 0, clock: clockOf(o.timeOfDay),
+    lamps, display: pose.destination, nextStop: '',
+  };
+
+  let time = o.timeOfDay;
+  let autoOn = o.auto;
+  let next = o.station + order;
+  if (next < 0 || next >= w.stations.length) next = o.station;
+  const auto: AutoState = createAuto(o.station, next);
+  let doorL = 0, doorR = 0, panto = 1;
+  let slip = false, slipT = 0;
+  let prevHorn = 0, prevBell = 0, prevEmerg = false;
+  let finished = false;
+  let simMsgWrong = false;
+  let traffic: TrainPose[] = [];
+  const odo0 = 0;
+  let odo = odo0;
+
+  const voltage = () => (panto > 0.85 && controls.get('foaramkor') === 1 ? 1100 : 0);
+
+  const doorsClosed = () => doorL < 0.04 && doorR < 0.04;
+
+  function emit(e: SimEvent): void { events.push(e); }
+
+  function refreshTraffic(): void {
+    traffic = activeTraffic(w.net, w.stations, trips, time, skipTrip);
+    for (const tr of traffic) {
+      const st = atStation(w.net.path(tr.track), tr.s, w.stations);
+      if (st >= 0 && tr.speed < 0.4) {
+        const side = platformSide(w.stations[st], tr.track);
+        tr.doorL = side === 'left' ? 1 : 0;
+        tr.doorR = side === 'right' ? 1 : 0;
+      } else { tr.doorL = 0; tr.doorR = 0; }
+    }
+  }
+
+  function followGap(): number {
+    let gap = 1e9;
+    const len = consist.length;
+    for (const tr of traffic) {
+      if (tr.track !== pose.track) continue;
+      const d = (tr.s - pose.s) * pose.dir;
+      if (d > 0 && d < gap) gap = d;
+      void len;
+    }
+    return gap;
+  }
+
+  const sim: Simulation = {
+    controls, indicators: ind, player: pose,
+    get traffic() { return traffic; },
+    get time() { return time; }, set time(v: number) { time = v; refreshTraffic(); },
+    get nextStation() { return clamp(next, 0, w.stations.length - 1); },
+    get distanceToStop() {
+      if (next < 0 || next >= path.data.stops.length) return 0;
+      return path.data.stops[next] - pose.s;
+    },
+    get auto() { return autoOn; },
+    set auto(v: boolean) { autoOn = v; },
+    step(dt: number) {
+      dt = clamp(dt, 0, 0.1);
+      time += dt;
+
+      if (autoOn && !finished) {
+        const r = driveAuto(auto, controls, path, w.stations, o.dir, pose.s, pose.speed, doorL, doorR, dt, lastIndex, order);
+        if (r.departed) emit({ type: 'depart', station: auto.here });
+        if (r.arrived != null) { emit({ type: 'arrive', station: r.arrived }); next = auto.next; }
+        if (r.finished && !finished) { finished = true; emit({ type: 'finish' }); next = auto.here; }
+      } else if (!autoOn) {
+        // kézi: next a következő megálló a pozíció alapján
+        if (order > 0) {
+          while (next < w.stations.length - 1 && pose.s > path.data.stops[next] + 8) next++;
+          if (pose.s > path.data.stops[w.stations.length - 1] - 3 && Math.abs(pose.speed) < 0.4 && !finished) {
+            finished = true; emit({ type: 'finish' });
+          }
+        } else {
+          while (next > 0 && pose.s > path.data.stops[next] + 8) next--;
+          if (pose.s > path.data.stops[0] - 3 && Math.abs(pose.speed) < 0.4 && pose.s > path.data.stops[1] && !finished) {
+            finished = true; emit({ type: 'finish' });
+          }
+        }
+      }
+
+      // áramszedő mozgás
+      const pantoCmd = controls.get('aramszedo');
+      panto = clamp(panto + (pantoCmd - panto) * Math.min(1, dt * 0.7), 0, 1);
+
+      const powered = voltage() > 400;
+      stepAir(air, dt, controls.get('knorr'), controls.get('kompresszor'), powered || controls.get('kompresszor') === 2);
+
+      // ajtók
+      const stHere = atStation(path, pose.s, w.stations);
+      const stopped = Math.abs(pose.speed) < 0.35;
+      const wantL = controls.get('ajto_bal') === 1, wantR = controls.get('ajto_jobb') === 1, wantClose = controls.get('ajto_zar') === 1;
+      if (wantClose || !stopped) {
+        doorL = Math.max(0, doorL - dt / 2.2);
+        doorR = Math.max(0, doorR - dt / 2.2);
+      } else if (stHere >= 0 && nearStop(pose.s, path.data.stops[stHere])) {
+        const side = platformSide(w.stations[stHere], o.dir);
+        if (wantL && side === 'left') doorL = Math.min(1, doorL + dt / 2.0);
+        else if (!wantL) doorL = Math.max(0, doorL - dt / 2.2);
+        if (wantR && side === 'right') doorR = Math.min(1, doorR + dt / 2.0);
+        else if (!wantR) doorR = Math.max(0, doorR - dt / 2.2);
+        if ((wantL && side !== 'left') || (wantR && side !== 'right')) {
+          if (!simMsgWrong) { emit({ type: 'message', text: 'A peron a másik oldalon van.', level: 'warn' }); simMsgWrong = true; }
+        } else simMsgWrong = false;
+      } else {
+        doorL = Math.max(0, doorL - dt / 2.2);
+        doorR = Math.max(0, doorR - dt / 2.2);
+      }
+
+      const airOk = air.main > 5.2 && air.pipe > 4.6;
+      const startOk = canStart(controls, doorsClosed(), airOk);
+      const U = voltage();
+
+      path.at(pose.s, PT);
+      const grade = PT.grade * pose.dir;
+      const curv = path.curvature(pose.s);
+
+      const eBr = electricBrakeForce(consist, controls.get('villamosfek'), pose.speed, U);
+      stepDrive(drive, controls, dt, Math.abs(ind.motorCurrent), Math.abs(pose.speed), startOk && controls.get('villamosfek') === 0, (n) => emit({ type: 'contactor', notch: n }));
+
+      let Ftrac = 0;
+      if (startOk && drive.notch > 0 && controls.get('villamosfek') === 0) {
+        Ftrac = tractForceN(consist, drive.notch, pose.speed, U, drive.reverse);
+      }
+      const sand = controls.get('homokolo') === 1;
+      const mu = adhesionMu(sand, slip);
+      const Fadh = mu * consist.driven * 9.81;
+      if (Ftrac > Fadh) { slip = true; slipT = 0.4; Ftrac = Fadh * 0.55; }
+      slipT -= dt; if (slipT <= 0) slip = false;
+
+      const Fair = airBrakeForce(consist, air.cyl, eBr.epBar);
+      const Fpark = parkingForce(consist, controls.get('rogzitofek') === 1, pose.speed);
+      const Fres = resistN(consist.mass, pose.speed, grade, curv);
+
+      const dirSign = drive.reverse ? -1 : 1;
+      pose.dir = dirSign as 1 | -1;
+      let F = Ftrac * dirSign - Math.sign(pose.speed || dirSign) * (eBr.force + Fair + Fpark) - Fres;
+      if (Math.abs(pose.speed) < 0.04 && Math.abs(Ftrac) < 200 && (eBr.force + Fair + Fpark) > Math.abs(Fres) + 50) {
+        pose.speed = 0; F = 0;
+      }
+
+      // követési távolság: 80 m alatt lassít, 25 m alatt megáll
+      const gap = followGap();
+      if (gap < 80 && pose.speed > 0) {
+        const want = gap < 25 ? 0 : ((gap - 25) / 55) * 12;
+        if (pose.speed > want) F -= consist.mass * Math.min(1.3, 0.4 + (pose.speed - want) * 0.15);
+      }
+
+      const a = F / consist.mass;
+      pose.speed += a * dt;
+      if (Math.abs(pose.speed) < 0.03 && Math.abs(Ftrac) < 100) pose.speed = 0;
+      if (pose.speed > VMAX + 0.4) pose.speed = VMAX + 0.4;
+      pose.s = clamp(pose.s + pose.speed * dt, 0, path.length);
+      if (pose.s <= 0.05 || pose.s >= path.length - 0.05) pose.speed = Math.min(pose.speed, 0);
+      odo += Math.abs(pose.speed) * dt;
+
+      // póz / lámpák
+      pose.doorL = doorL; pose.doorR = doorR;
+      pose.headlight = controls.get('fenyszoro') as 0 | 1 | 2;
+      pose.tail = controls.get('zarofeny') === 1;
+      pose.interiorLight = controls.get('utasterfeny') === 1;
+      pose.panto = panto;
+      pose.brakeLamp = air.cyl > 0.4 || eBr.force > 500;
+      pose.parkingBrake = controls.get('rogzitofek') === 1;
+      pose.destination = o.dir === 'out' ? 'Gödöllő' : 'Örs vezér tere';
+
+      const horn = controls.get('kurt'), bell = controls.get('csengo');
+      if (horn !== prevHorn) { emit({ type: 'horn', on: horn === 1 }); prevHorn = horn; }
+      if (bell !== prevBell) { emit({ type: 'bell', on: bell === 1 }); prevBell = bell; }
+      const emerg = controls.get('knorr') >= 12;
+      if (emerg && !prevEmerg) emit({ type: 'emergency' });
+      prevEmerg = emerg;
+
+      const Itrac = U > 0 && Ftrac > 0 ? Math.min(490, (Ftrac * Math.max(Math.abs(pose.speed), 0.8)) / U / Math.max(1, o.units) * 1.15) : 0;
+      ind.speedKmh = Math.abs(pose.speed) * 3.6;
+      ind.speedLimitKmh = path.speedAt(pose.s);
+      ind.motorCurrent = controls.get('villamosfek') > 0 ? 0 : Itrac;
+      ind.brakeCurrent = eBr.current;
+      ind.lineVoltage = U > 0 ? 1100 : 0;
+      ind.mainReservoir = air.main;
+      ind.brakePipe = air.pipe;
+      ind.brakeCylinder = Math.max(air.cyl, eBr.epBar * 0.5);
+      ind.notch = drive.notch;
+      ind.mode = controls.get('villamosfek') > 0 ? 'villamosfék' : drive.mode;
+      ind.odometerM = odo;
+      ind.clock = clockOf(time);
+      const ns = clamp(next, 0, w.stations.length - 1);
+      ind.nextStop = w.stations[ns]?.name ?? '';
+      ind.display = `${pose.destination}  →  ${ind.nextStop}`;
+      lamps.ajto_nyitva_bal = doorL > 0.05;
+      lamps.ajto_nyitva_jobb = doorR > 0.05;
+      lamps.ajto_zarva = doorsClosed();
+      lamps.legfek = air.cyl > 0.35;
+      lamps.rogzitofek = controls.get('rogzitofek') === 1;
+      lamps.villamosfek = controls.get('villamosfek') > 0;
+      lamps.tulaaram = Itrac > 430 || eBr.current > 430;
+      lamps.nincs_feszultseg = U < 400;
+      lamps.kompresszor = air.compressorOn;
+      lamps.perdules = slip;
+      lamps.fordulatszam = ind.speedKmh > ind.speedLimitKmh + 1 || ind.speedKmh > 68;
+      lamps.fenyszoro = pose.headlight > 0;
+
+      refreshTraffic();
+      const trains = [pose, ...traffic];
+      stepCrossings(crossings, trains, dt);
+    },
+    drainEvents: () => events.splice(0),
+    crossing: (node: number) => crossingState(crossings, node),
+  };
+
+  refreshTraffic();
+  return sim;
 }

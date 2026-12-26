@@ -51,7 +51,7 @@ const LIGHT_HEAD = (() => { const c = ShaderChunk.lights_fragment_begin, i = c.i
 
 export function cabMaterial(a: CabAssets, u: CabUniforms, moving: boolean): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ map: a.tex?.atlas ?? null, roughness: 1, metalness: 0 }); m.name = moving ? 'fulke-mozgo' : 'fulke-fix';
-  m.customProgramCacheKey = () => m.name + '4';
+  m.customProgramCacheKey = () => m.name + '7';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -86,12 +86,13 @@ export function cabMaterial(a: CabAssets, u: CabUniforms, moving: boolean): Mesh
       .replace('#include <lights_fragment_begin>', `${LIGHT_HEAD}
       vec3 cN = normalize(uToCab * inverseTransformDirection(normal, viewMatrix)), cV = normalize(uToCab * inverseTransformDirection(geometryViewDir, viewMatrix));
       directLight.direction = normalize((viewMatrix * vec4(uSunDir * uToCab, 0.)).xyz); directLight.visible = true;
-      directLight.color = uSun * cabSun(vCab, cN) * .90; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-      float cAmb = max(cLm.r, .012); vec3 cTint = mix(vec3(.72, .88, 1.12), vec3(1.), smoothstep(.0, .45, cAmb));
-      vec3 iblIrradiance = vec3(0.), irradiance = (uSky + uSun * .16) * pow(cAmb, .72) * cTint * 2.1 + uCabLamp * cLm.g + (uSky + uSun * .1) * .085 + vec3(1., .86, .62) * uInstr * cLm.b * 1.8;
+      directLight.color = uSun * cabSun(vCab, cN) * .78; RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+      float cAmb = max(cLm.r, .09); vec3 cTint = mix(vec3(.82, .91, 1.05), vec3(1.), smoothstep(.0, .55, cAmb));
+      float cSky = pow(cAmb, .50); float cFill = .34 + .14 * (1. - smoothstep(.04, .50, cAmb));
+      vec3 iblIrradiance = vec3(0.), irradiance = (uSky + uSun * .11) * (cSky * .55 + .45) * cTint * 2.50 + uCabLamp * cLm.g + (uSky + uGround * .75 + uSun * .05) * cFill + vec3(1., .86, .62) * uInstr * cLm.b * 1.8;
       vec3 radiance = vec3(0.), clearcoatRadiance = vec3(0.);`)
       .replace('#include <lights_fragment_maps>', `
-      { vec3 rr = reflect(-cV, cN); radiance += cabEnv(vCab, rr, material.roughness, cLm.r) * mix(.45, 1.15, smoothstep(.0, .22, cLm.r + cLm.g * .2)) + uCabLamp * cLm.g * .12; }`)
+      { vec3 rr = reflect(-cV, cN); radiance += cabEnv(vCab, rr, material.roughness, cLm.r) * mix(.62, 1.12, smoothstep(.0, .28, cLm.r + cLm.g * .2)) + uCabLamp * cLm.g * .12; }`)
       .replace('#include <aomap_fragment>', '');
   };
   return m;

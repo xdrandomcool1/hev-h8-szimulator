@@ -27,13 +27,23 @@ export function trees(i: LayerInput): void {
     M.set(cw * c, 0, cw * d, X, 0, ch, 0, Y, -cw * d, 0, cw * c, Z, 0, 0, 0, 1); b.inst('env_canopy', M, [170, h < 3 ? 420 : h < 8 ? 1400 : 1e9], [t[0] * s.tint[0], t[1] * s.tint[1], t[2] * s.tint[2]]);
   };
   /** szabad-e a hely; r: a törzs/lomb körüli igény */
-  const free = (x: number, y: number, h: number, r: number, dt = e.dTrack(x, y)): boolean => own(x, y) && dt > clearance(h) && e.roads.edge(x, y) > Math.min(r, 1.2) && e.dBuilding(x, y) > r && e.dPlatform(x, y) > 4 && !paved(x, y);
+  const pads: [number, number][] = [];
+  for (const n of world.osm.in(world.osm.file.nodes, x0 - 10, y0 - 10, x1 + 10, y1 + 10)) if (n.t.highway === 'bus_stop' || (n.t.public_transport === 'platform' && n.t.bus === 'yes')) {
+    let md = 42, px = n.x, py = n.y, hw = 3, rdx = 1, rdy = 0, walkL = 0, walkR = 0, hit = false;
+    for (const q of e.roads.seg.at(n.x, n.y)) { if (!q.road.c.car) continue; const t = Math.max(0, Math.min(1, ((n.x - q.x) * q.dx + (n.y - q.y) * q.dy) / q.l2)), X = q.x + q.dx * t, Y = q.y + q.dy * t, d = Math.hypot(n.x - X, n.y - Y); if (d < md) { md = d; px = X; py = Y; hw = q.hw; rdx = q.dx; rdy = q.dy; walkL = q.road.walkL; walkR = q.road.walkR; hit = true; } }
+    if (!hit) { pads.push([n.x, n.y]); continue; }
+    const rl = Math.hypot(rdx, rdy) || 1, lx = -rdy / rl, ly = rdx / rl, left = (n.x - px) * lx + (n.y - py) * ly >= 0, walkOf = (L: boolean) => (L ? walkL : walkR);
+    let useLeft = left; if (walkOf(left) === 0 && walkOf(!left) > 0) useLeft = !left;
+    else if (e.roads.edge(n.x, n.y) < 0.35) { const ax = px + lx * (hw + 0.82), ay = py + ly * (hw + 0.82), bx = px - lx * (hw + 0.82), by = py - ly * (hw + 0.82); useLeft = e.dTrack(ax, ay, 12, true) >= e.dTrack(bx, by, 12, true); }
+    const s = hw + (walkOf(useLeft) > 0 ? 0.82 : 1.05), sg = useLeft ? 1 : -1; pads.push(md < hw + 0.85 || md > hw + 2.2 ? [px + lx * s * sg, py + ly * s * sg] : [n.x, n.y]);
+  }
+  const free = (x: number, y: number, h: number, r: number, dt = e.dTrack(x, y)): boolean => own(x, y) && dt > clearance(h) && e.roads.edge(x, y) > Math.min(r, 1.2) && e.dBuilding(x, y) > r && e.dPlatform(x, y) > 4 && !paved(x, y) && !pads.some(([px, py]) => Math.hypot(x - px, y - py) < 3.6);
 
   // egyedi fák és fasorok a térképről
-  for (const n of world.osm.in(world.osm.file.nodes, x0, y0, x1, y1)) if (n.t.natural === 'tree') { const r = rng(hash(n.i)), k = species(n.t, r), h = +(n.t.height ?? 0) || SP[k].h * (0.62 + r() * 0.4); if (e.dTrack(n.x, n.y) > 3.6 && e.dBuilding(n.x, n.y) > 0.4 && e.roads.edge(n.x, n.y) > 0.15) put(k, n.x, n.y, h, r); }
+  for (const n of world.osm.in(world.osm.file.nodes, x0, y0, x1, y1)) if (n.t.natural === 'tree') { const r = rng(hash(n.i)), k = species(n.t, r), h = +(n.t.height ?? 0) || SP[k].h * (0.62 + r() * 0.4); if (e.dTrack(n.x, n.y) > 3.6 && e.dBuilding(n.x, n.y) > 0.4 && e.roads.edge(n.x, n.y) > 0.15 && !pads.some(([px, py]) => Math.hypot(n.x - px, n.y - py) < 3.6)) put(k, n.x, n.y, h, r); }
   for (const w of world.osm.in(world.osm.file.ways, x0, y0, x1, y1, 'touch')) if (w.t.natural === 'tree_row') {
     const r = rng(hash(w.i)), k = species(w.t, r), gap = 6.5 + r() * 2.5, H = SP[k].h * (0.7 + r() * 0.25); let s = gap / 2, acc = 0;
-    for (let j = 0; j < w.p.length - 2; j += 2) { const dx = w.p[j + 2] - w.p[j], dy = w.p[j + 3] - w.p[j + 1], L = Math.hypot(dx, dy); while (s < acc + L) { const t = (s - acc) / L, x = w.p[j] + dx * t + (r() - 0.5), y = w.p[j + 1] + dy * t + (r() - 0.5), h = H * (0.8 + r() * 0.35); if (own(x, y) && e.dTrack(x, y) > 4.2 && e.dBuilding(x, y) > 1 && e.roads.edge(x, y) > 0.3) put(k, x, y, h, r); s += gap * (0.85 + r() * 0.3); } acc += L; }
+    for (let j = 0; j < w.p.length - 2; j += 2) { const dx = w.p[j + 2] - w.p[j], dy = w.p[j + 3] - w.p[j + 1], L = Math.hypot(dx, dy); while (s < acc + L) { const t = (s - acc) / L, x = w.p[j] + dx * t + (r() - 0.5), y = w.p[j + 1] + dy * t + (r() - 0.5), h = H * (0.8 + r() * 0.35); if (own(x, y) && e.dTrack(x, y) > 4.2 && e.dBuilding(x, y) > 1 && e.roads.edge(x, y) > 0.3 && !pads.some(([px, py]) => Math.hypot(x - px, y - py) < 3.6)) put(k, x, y, h, r); s += gap * (0.85 + r() * 0.3); } acc += L; }
   }
   // erdő, bozót, gyümölcsös és a pálya menti gazdátlan sáv: egységes, zajjal ritkított rács
   const G = 5, cr = e.roads.cross.filter((c) => c.road.c.car && c.x > x0 - 30 && c.x < x1 + 30 && c.y > y0 - 30 && c.y < y1 + 30);

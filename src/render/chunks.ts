@@ -3,6 +3,7 @@
 // Mellékhatásos modul: a legelső anyag lefordítása előtt importálni kell (materials.ts, pbr.ts, view.ts megteszi).
 import { ShaderChunk, ShaderLib } from 'three';
 import { paramNum } from '../core/query.ts';
+import { HEV } from './shared.ts';
 
 /** A köd/pára élő paraméterei: 6 × vec4. [0] rgb: kioltás 1/m, w: be; [1..4] a horizont színe a Naphoz mért iránytól; [5] xz: Nap iránya vízszintesen, y: szemmagasság, w: skálamagasság */
 export const ATM = new Float32Array(24);
@@ -95,6 +96,7 @@ vec3 CustomToneMapping( vec3 color ) {
 // Három irányfény ugyanazzal az iránnyal: csak az elsőnek van megvilágító szerepe, a másik kettő a távolabbi árnyékfokozat térképe.
 C.shadowmap_pars_fragment += `
 #define HEV_TAPS ${paramNum('taps', 9)}
+uniform float hevLit;
 ` + /* glsl */ `float hevSunVis = 1.0;
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 2 && defined( SHADOWMAP_TYPE_PCF )
 	// 5×5-ös sátorszűrő 9 hardveres mintával: zajmentes, texelhatár nélküli él
@@ -154,6 +156,23 @@ C.shadowmap_pars_fragment += `
 #endif
 
 ` + s.slice(b)).replace(/(getPointLightInfo\([^;]*;)([\s\S]*?)(RE_Direct\()/, '$1$2if ( directLight.visible ) $3').replace(/(getSpotLightInfo\([^;]*;)([\s\S]*?)(RE_Direct\()/, '$1$2if ( directLight.visible ) $3');
+  // Nappal a pont- és reflektorlámpák intenzitása 0: a ciklus akkor is lefut képpontonként. ?lampskip=0 visszaadja a régi hurkot.
+  if (paramNum('lampskip', 1)) {
+    const wrap = (src: string, begin: string): string => {
+      const i = src.indexOf(begin); if (i < 0) { console.error('lámpaciklus nem található:', begin); return src; }
+      let depth = 0, end = -1;
+      for (let j = i; j < src.length; j++) {
+        if (src.startsWith('#if', j)) depth++;
+        else if (src.startsWith('#endif', j) && --depth === 0) { end = j; break; }
+      }
+      if (end < 0) { console.error('lámpaciklus #endif hiányzik:', begin); return src; }
+      return src.slice(0, i) + begin + '\n	if ( hevLit > 0.02 ) {' + src.slice(i + begin.length, end) + '	}\n' + src.slice(end);
+    };
+    C.lights_fragment_begin = wrap(wrap(C.lights_fragment_begin, '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )'), '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )');
+  }
 }
-// A pára uniformja minden beépített anyagban. A Float32Array-t a three hivatkozásként másolja, ezért elég egy helyen írni.
-for (const k of Object.keys(ShaderLib)) (ShaderLib as unknown as Record<string, { uniforms: Record<string, unknown> }>)[k].uniforms.hevAtm = { value: ATM };
+// A pára és az éjszaka uniformja minden beépített anyagban. A Float32Array-t a three hivatkozásként másolja, ezért elég egy helyen írni.
+for (const k of Object.keys(ShaderLib)) {
+  const u = (ShaderLib as unknown as Record<string, { uniforms: Record<string, unknown> }>)[k].uniforms;
+  u.hevAtm = { value: ATM }; u.hevLit = HEV.hevNight;
+}

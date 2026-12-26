@@ -1,3 +1,23 @@
-// Egy sor = egy kész megálló. Amelyik nincs itt, arra az egyszerű alapváltozat épül.
+// Egy sor = egy kész megálló. Amelyik buildje a tartalék, arra a saját modell még nem kész.
 import type { StationDef } from './types.ts';
-export const STATIONS: StationDef[] = [];
+import { station as s00_ors } from './s00_ors.ts';
+import { station as s01_rakosfalva } from './s01_rakosfalva.ts';
+import { station as s02_nagyicce } from './s02_nagyicce.ts';
+import { station as s03_sashalom } from './s03_sashalom.ts';
+import { station as s04_matyasfold_repuloter } from './s04_matyasfold_repuloter.ts';
+import { station as s05_matyasfold_imre } from './s05_matyasfold_imre.ts';
+import { station as s06_matyasfold_also } from './s06_matyasfold_also.ts';
+import { station as s07_cinkota } from './s07_cinkota.ts';
+import { station as s08_ilonatelep } from './s08_ilonatelep.ts';
+import { station as s09_kistarcsa_korhaz } from './s09_kistarcsa_korhaz.ts';
+import { station as s10_kistarcsa } from './s10_kistarcsa.ts';
+import { station as s11_zsofialiget } from './s11_zsofialiget.ts';
+import { station as s12_kerepes } from './s12_kerepes.ts';
+import { station as s13_szilasliget } from './s13_szilasliget.ts';
+import { station as s14_mogyorod } from './s14_mogyorod.ts';
+import { station as s15_szentjakab } from './s15_szentjakab.ts';
+import { station as s16_erzsebet_park } from './s16_erzsebet_park.ts';
+import { station as s17_szabadsag_ter } from './s17_szabadsag_ter.ts';
+import { station as s18_palotakert } from './s18_palotakert.ts';
+import { station as s19_godollo } from './s19_godollo.ts';
+export const STATIONS: StationDef[] = [s00_ors, s01_rakosfalva, s02_nagyicce, s03_sashalom, s04_matyasfold_repuloter, s05_matyasfold_imre, s06_matyasfold_also, s07_cinkota, s08_ilonatelep, s09_kistarcsa_korhaz, s10_kistarcsa, s11_zsofialiget, s12_kerepes, s13_szilasliget, s14_mogyorod, s15_szentjakab, s16_erzsebet_park, s17_szabadsag_ter, s18_palotakert, s19_godollo];

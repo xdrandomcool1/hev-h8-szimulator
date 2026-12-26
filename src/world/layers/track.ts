@@ -6,7 +6,7 @@ import type { TrackPoint } from '../../core/track.ts';
 import type { Range } from '../../core/types.ts';
 import { clamp, lerp, smooth } from '../../core/coords.ts';
 import { hash } from '../../core/rng.ts';
-import { G2, type Line, type Plan, SLEEPER, at3, planOf, railKey } from './track_plan.ts';
+import { CROSS_REACH, G2, type Line, type Plan, SLEEPER, at3, crossHalf, planOf, railKey } from './track_plan.ts';
 import { buildCatenary } from './track_cat.ts';
 import { buildCrossings } from './track_cross.ts';
 import { buildBridges } from './track_bridge.ts';
@@ -59,13 +59,17 @@ function rails(i: LayerInput, P: Plan, L: Line, a: number, b: number): void {
 
 /** ágyazat: a szomszéd vágány felé a felezővonalig ér, kifelé vállal és rézsűvel fut le az alépítményre */
 function ballast(i: LayerInput, P: Plan, L: Line, a: number, b: number, others: Line[]): void {
-  const { ox, oy, oh } = i.chunk, sheds = L.data?.shed ?? [], fresh = (km: number) => (km > 5530 && km < 6150) || (km > 8950 && km < 9070) || km > 24590, yard = L.kind === 'hev' && L.far > 9, bri = L.kind === 'main' ? L.path.data.structures.filter((q) => q.kind === 'bridge' && q.s1 - q.s0 > 9) : [];
-  for (const [x, y] of cutOut(a, b, sheds)) {
-    const S = stations(L, x, y, 6, 0.02, bri.flatMap((q) => [q.s0 - 0.5, q.s0, q.s1, q.s1 + 0.5])), rows: { v: V3; c: V3; u: number }[][] = [];
+  const { ox, oy, oh } = i.chunk, net = i.world.track, sheds = L.data?.shed ?? [], fresh = (km: number) => km > 5530 && km < 6150, yard = L.kind === 'hev' && L.far > 9, bri = L.kind === 'main' ? [...L.path.data.structures.filter((q) => q.kind === 'bridge' && q.s1 - q.s0 > 9), ...net.unders.filter((u) => /patak/i.test(u.name ?? '')).map((u) => { const s = L.key === 'out' ? u.km : net.fromKm('in', u.km); return { s0: s - 5.4, s1: s + 5.4 }; })] : [];
+  const kmAt = (s: number) => L.key === 'out' ? s : L.kind === 'main' ? net.toKm('in', s) : net.out.project(L.path.at(s).x, L.path.at(s).y, 80)?.s ?? 0;
+  const onRoad = (s: number) => L.kind !== 'mav' && net.crossings.some((c) => { if (c.kind !== 'road') return false; const q = L.path.project(c.x, c.y, CROSS_REACH); if (!q) return false; return Math.abs(s - q.s) < crossHalf(c, L.path.at(q.s).heading); });
+  const roadCuts = net.crossings.filter((c) => c.kind === 'road').flatMap((c) => { const q = L.path.project(c.x, c.y, CROSS_REACH); if (!q) return []; const h = crossHalf(c, L.path.at(q.s).heading); return [q.s - h, q.s, q.s + h]; });
+  const overCuts = overlapCuts(net, L, a, b);
+  for (const [x, y] of cutOut(a, b, [...sheds, ...overCuts])) {
+    const S = stations(L, x, y, 6, 0.02, [...bri.flatMap((q) => [q.s0 - 0.5, q.s0, q.s1, q.s1 + 0.5]), ...roadCuts]), rows: { v: V3; c: V3; u: number }[][] = [];
     for (const s of S) {
       const p = L.path.at(s), gap: { D: number; h: number }[] = [{ D: 9, h: 0 }, { D: 9, h: 0 }];
       for (const o of others) { if (o === L || p.x < o.box[0] - 6 || p.x > o.box[2] + 6 || p.y < o.box[1] - 6 || p.y > o.box[3] + 6) continue; const q = o.path.project(p.x, p.y, 6); if (!q || q.s < o.s0 || q.s > o.s1 || (q.s < 0.02 && !o.data) ) continue; const e = o.path.at(q.s), lat = (e.x - p.x) * Math.sin(p.heading) - (e.y - p.y) * Math.cos(p.heading); if (Math.abs(lat) < 0.02 && o.i > L.i) continue; const g = gap[lat < 0 ? 0 : 1]; if (Math.abs(lat) < g.D) { g.D = Math.abs(lat); g.h = e.h - p.h; } }
-      const km = L.key === 'out' ? s : 0, onB = bri.some((q) => s >= q.s0 - 0.01 && s <= q.s1 + 0.01), isNew = L.kind === 'main' && fresh(L.key === 'out' ? km : i.world.track.toKm('in', s)), sec: { l: number; h: number; k: number; noTilt?: number }[] = [];
+      const km = kmAt(s), onB = bri.some((q) => s >= q.s0 - 0.01 && s <= q.s1 + 0.01), isNew = L.kind === 'main' && fresh(km), paved = onRoad(s), sec: { l: number; h: number; k: number; noTilt?: number }[] = [];
       const half = (g: { D: number; h: number }, sg: number) => {
         const o: typeof sec = [], m = g.D / 2, add = (l: number, h: number, k: number) => { if (l < m) o.push({ l: sg * l, h, k }); };
         add(0.5, -0.2, 0.0); add(0.8, -0.214, 0.05); add(1.28, -0.196, 0.45);
@@ -74,7 +78,8 @@ function ballast(i: LayerInput, P: Plan, L: Line, a: number, b: number, others: 
         else { add(1.68, -0.24, 0.9); add(2.62, -0.76, 1); add(3.0, -1.0, 1.05); }
         return o;
       };
-      sec.push(...half(gap[0], -1).reverse(), { l: 0, h: -0.198, k: 0 }, ...half(gap[1], 1));
+      sec.push(...half(gap[0], -1).reverse(), { l: 0, h: paved ? -0.28 : -0.198, k: 0 }, ...half(gap[1], 1));
+      if (paved) for (const q of sec) q.h = Math.min(q.h, -0.26);
       const n0 = (hash(L.i, Math.floor(s / 7)) % 1000) / 1000, n1 = (hash(L.i, Math.floor(s / 7) + 1) % 1000) / 1000, nz = lerp(n0, n1, (s / 7) % 1);
       rows.push(sec.map((q) => { const t = q.k, w = isNew ? 1 : yard ? 0.62 : 0.72, g = lerp(w, 1, smooth(0.2, 0.95, t)) * (0.86 + 0.24 * nz) * (isNew ? 1.12 : 0.92), warm = isNew ? 0 : lerp(0.07, 0.0, t), green = yard ? 0.06 : 0; return { v: at3(p, q.l, q.h, ox, oy, oh), c: [clamp(g * (1 + warm * 0.6), 0, 1), clamp(g * (1 - warm * 0.35 + green), 0, 1), clamp(g * (1 - warm * 1.5 - green), 0, 1)], u: q.l }; }));
     }
@@ -95,12 +100,26 @@ export const frameAt = (p: TrackPoint, lat: number, up: number, ox: number, oy: 
   // X = jobbra (a túlemeléssel döntve), Y = fel, Z = hátra
   return M.set((s / l) * sx, (-s * t / l) * sy, -c * sz, v[0], (t / l) * sx, (1 / l) * sy, -p.grade * sz, v[1], (c / l) * sx, (-c * t / l) * sy, s * sz, v[2], 0, 0, 0, 1);
 };
+/** mellékvágány a fővágány tengelyén: a közös szakaszt a fővágány rajzolja (pl. gödöllői használaton kívüli csonka) */
+function overlapCuts(net: LayerInput['world']['track'], L: Line, a: number, b: number): [number, number][] {
+  if (L.kind !== 'hev') return [];
+  const cuts: [number, number][] = []; let start: number | null = null;
+  for (let s = a; s <= b + 0.01; s += 0.5) {
+    const p = L.path.at(Math.min(s, b)), d = Math.min(net.out.project(p.x, p.y, 3)?.dist ?? 9, net.in.project(p.x, p.y, 3)?.dist ?? 9), hit = d < 0.55;
+    if (hit && start === null) start = s; if (!hit && start !== null) { cuts.push([start, s]); start = null; }
+  }
+  if (start !== null) cuts.push([start, b]); return cuts;
+}
+function kmOf(net: LayerInput['world']['track'], L: Line, s: number): number {
+  if (L.key === 'out') return s; if (L.kind === 'main') return net.toKm('in', s);
+  const p = L.path.at(s); return net.out.project(p.x, p.y, 80)?.s ?? -1;
+}
 function sleepers(i: LayerInput, P: Plan, L: Line, a: number, b: number): void {
-  const { ox, oy, oh } = i.chunk, net = i.world.track, skip = [...(P.noSleeper.get(L.i) ?? []), ...(L.data?.shed ?? [])], main = L.kind === 'main';
-  const pan = net.crossings.filter((c) => c.kind === 'road' && main && Math.abs((L.key === 'out' ? c.km : net.fromKm('in', c.km)) - (a + b) / 2) < 400).map((c) => { const q = L.path.project(c.x, c.y, 3); return q ? ([q.s - (c.roadWidth ?? 4) / 2, q.s + (c.roadWidth ?? 4) / 2] as [number, number]) : null; }).filter((q): q is [number, number] => !!q);
+  const { ox, oy, oh } = i.chunk, net = i.world.track, skip = [...(P.noSleeper.get(L.i) ?? []), ...(L.data?.shed ?? []), ...overlapCuts(net, L, a, b)], main = L.kind === 'main';
+  const pan = net.crossings.flatMap((c) => { const q = L.path.project(c.x, c.y, CROSS_REACH); if (!q) return []; const half = crossHalf(c, L.path.at(q.s).heading) - 0.12; return [[q.s - half, q.s + half] as [number, number]]; });
   for (let k = Math.ceil((a - 1e-6) / SLEEPER); k * SLEEPER < b - 1e-6; k++) {
-    const s = k * SLEEPER + 0.0001; if (s < L.s0 + 0.2 || s > L.s1 - 0.1 || skip.some(([x, y]) => s > x && s < y) || pan.some(([x, y]) => s > x + 0.3 && s < y - 0.3)) continue;
-    const p = L.path.at(s), km = L.key === 'out' ? s : main ? net.toKm('in', s) : -1, h = (hash(L.i, k) % 997) / 997, isNew = main && ((km > 5530 && km < 6150) || (km > 8950 && km < 9070) || km > 24590), wood = main ? km < 160 || (km > 24380 && km < 24590) : L.kind === 'hev';
+    const s = k * SLEEPER + 0.0001; if (s < L.s0 + 0.2 || s > L.s1 - 0.1 || skip.some(([x, y]) => s > x && s < y) || pan.some(([x, y]) => s > x && s < y)) continue;
+    const p = L.path.at(s), km = kmOf(net, L, s), h = (hash(L.i, k) % 997) / 997, isNew = (main || L.kind === 'hev') && km > 5530 && km < 6150, conc = L.kind === 'mav' || ((main || L.kind === 'hev') && (isNew || (km > 3050 && km < 3480) || (km > 23880 && km < 24240))), wood = !conc;
     const t = isNew ? 1.12 + 0.06 * h : 0.62 + 0.3 * h; const at = frameAt(p, (h - 0.5) * (wood ? 0.07 : 0.015), 0, ox, oy, oh); i.b.inst(wood ? 'trk_slw' : 'trk_slc', at, [0, 420], wood ? [0.75 + 0.4 * h, 0.75 + 0.38 * h, 0.75 + 0.35 * h] : [t, t * (isNew ? 1 : 0.95), t * (isNew ? 0.99 : 0.87)]);
     if (L.kind !== 'mav' && L.far < 28) i.b.inst('trk_fast', at, [0, 45], [0.8 + 0.3 * h, 0.8 + 0.25 * h, 0.8 + 0.2 * h]);
   }
@@ -142,7 +161,7 @@ function switches(i: LayerInput, P: Plan): void {
 
 function build(i: LayerInput): void {
   const P = planOf(i.world), k = Math.round(i.chunk.km0! / 500), here = P.lines.filter((l) => l.runs.has(k)), near = P.lines.filter((l) => l.runs.has(k) || l.runs.has(k - 1) || l.runs.has(k + 1));
-  for (const L of here) for (const [s0, s1] of L.runs.get(k)!) { const a = Math.max(L.s0, s0), z = Math.min(L.s1, s1); if (z - a < 0.05) continue; rails(i, P, L, a, z); ballast(i, P, L, a, z, near); sleepers(i, P, L, a, z); }
+  for (const L of here) for (const [s0, s1] of L.runs.get(k)!) { const a = Math.max(L.s0, s0), z = Math.min(L.s1, s1); if (z - a < 0.05) continue; for (const [x, y] of cutOut(a, z, overlapCuts(i.world.track, L, a, z))) { rails(i, P, L, x, y); ballast(i, P, L, x, y, near); sleepers(i, P, L, x, y); } }
   switches(i, P);
 }
 const part = (name: string, f: (i: LayerInput, P: Plan) => void): Layer => ({ name, kind: 'line', build: (i) => f(i, planOf(i.world)) });

@@ -1,0 +1,36 @@
+[
+  {
+    "name": "18_palotakert_a",
+    "photo": "18_palotakert/2023-09-29_Gödöllő_Palotakert_H8_HÉV_11.jpg",
+    "title": "Palotakert, peron a vonat homlokával",
+    "time": 16.5,
+    "s": 24057,
+    "track": {
+      "km": 24092,
+      "d": -3.5,
+      "up": 1.9,
+      "tkm": 24032,
+      "td": 0.0,
+      "tup": 1.55,
+      "fov": 50
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "18_palotakert_b",
+    "photo": "18_palotakert/2023-09-29_Gödöllő_Palotakert_H8_HÉV_4.jpg",
+    "title": "Palotakert, váró és átjáró",
+    "time": 16,
+    "s": 24057,
+    "track": {
+      "km": 24018,
+      "d": 7.8,
+      "up": 1.9,
+      "tkm": 24072,
+      "td": 0.0,
+      "tup": 1.55,
+      "fov": 55
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

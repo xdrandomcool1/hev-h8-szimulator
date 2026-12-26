@@ -1,0 +1,36 @@
+[
+  {
+    "name": "07_cinkota_a",
+    "photo": "07_cinkota/2023-10-02_Budapest_Cinkota_H8_H9_HÉV_7.jpg",
+    "title": "Cinkota, 1. vágány, Csömör feliratú szerelvény",
+    "time": 16.5,
+    "s": 6344,
+    "track": {
+      "km": 6312,
+      "d": -3.5,
+      "up": 1.9,
+      "tkm": 6358,
+      "td": 0.0,
+      "tup": 1.55,
+      "fov": 48
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "07_cinkota_b",
+    "photo": "07_cinkota/2023-10-02_Budapest_Cinkota_H8_H9_HÉV_1.jpg",
+    "title": "Cinkota, állomási vágányok és peron",
+    "time": 16.5,
+    "s": 6344,
+    "track": {
+      "km": 6298,
+      "d": 6.2,
+      "up": 1.9,
+      "tkm": 6382,
+      "td": 0.0,
+      "tup": 1.55,
+      "fov": 55
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

@@ -34,8 +34,8 @@ Jobb pult: motoráram, vonalfeszültség, főlégtartály, fővezeték (az utób
 
 ## Működés és költség
 - 5 rajzolási hívás, ~52 ezer háromszög. Textúra becsülve ~45 MB mipmapokkal és árnyéktérképpel együtt.
-- Fény: sütött fénytérkép (égbolt, fülkelámpa, műszerfény) + saját 1536²-es napárnyék, amely csak a napirány vagy egy kar mozgásakor frissül (+2 hívás).
+- Fény: sütött fénytérkép (égbolt, fülkelámpa, műszerfény) + saját 1536²-es napárnyék, amely csak a napirány vagy egy kar mozgásakor frissül (+2 hívás). A játékban nincs félgömb-lámpa: az eget a CabView a Napból állítja, a shader ambient kitöltése az árnyékos pultot, Knorrt és széket a fotókhoz közelíti.
 - Tükör: a shader számolja (saját kocsioldal, sínek, ég), nincs második renderelés. Peront, állomást, más vonatot NEM mutat.
 - Eső: `setRain()`; cseppek és a törlő tisztított íve.
 
-A modell újraépítése és a hátralévő munka: `docs/atadas/fulke.md`.
+A modell újraépítése és a hátralévő munka: `docs/atadas/fulke.md`. Az ajtófülke oldallapjai befelé néznek; a vezetőülés magas támlás, a 2023-as fotó felé fordítva (C).

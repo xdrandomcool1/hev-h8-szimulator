@@ -22,6 +22,7 @@ async function acquire(exclusive: boolean): Promise<() => void> {
 }
 
 export async function open(o: { w?: number; h?: number; dpr?: number; headless?: boolean; query?: string; page?: string; /** méréshez: senki más ne használja közben a GPU-t */ exclusive?: boolean } = {}): Promise<Session> {
+  if (fs.existsSync(path.join(OUT, '.pause-gpu'))) { console.error('A GPU-s képek és mérések szünetelnek (out/.pause-gpu).'); process.exit(2); }
   const { w = 1600, h = 1000, dpr = 1, headless = true, query = '', page: file = '' } = o;
   const release = await acquire(o.exclusive ?? false);
   const cacheDir = path.join(ROOT, 'node_modules/.vite-tools', String(process.pid));

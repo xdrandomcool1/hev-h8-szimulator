@@ -1,0 +1,36 @@
+[
+  {
+    "name": "06_also_a",
+    "photo": "06_matyasfold_also/2023-10-02_Budapest_Mátyásföld_alsó_H8_H9_HÉV_8.jpg",
+    "title": "Mátyásföld alsó, peron, várakozó utasok",
+    "time": 16.5,
+    "s": 5496,
+    "track": {
+      "km": 5464,
+      "d": -3.6,
+      "up": 1.9,
+      "tkm": 5522,
+      "td": 0.1,
+      "tup": 1.55,
+      "fov": 54
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "06_also_b",
+    "photo": "06_matyasfold_also/2023-10-04_Budapest_Mátyásföld_alsó_H8_H9_HÉV_12.jpg",
+    "title": "Mátyásföld alsó, átjáró és vonat oldalnézet",
+    "time": 16.5,
+    "s": 5490,
+    "track": {
+      "km": 5528,
+      "d": 7.5,
+      "up": 1.9,
+      "tkm": 5472,
+      "td": -0.3,
+      "tup": 1.55,
+      "fov": 52
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

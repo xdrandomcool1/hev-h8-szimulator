@@ -1,0 +1,36 @@
+[
+  {
+    "name": "03_sashalom_a",
+    "photo": "03_sashalom/2023-10-02_Budapest_Sashalom_H8_H9_HÉV_14.jpg",
+    "title": "Sashalom, peron, színes kerítés, érkező vonat",
+    "time": 16.5,
+    "s": 3241,
+    "track": {
+      "km": 3272,
+      "d": -3.7,
+      "up": 1.9,
+      "tkm": 3218,
+      "td": 0.1,
+      "tup": 1.55,
+      "fov": 52
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "03_sashalom_b",
+    "photo": "03_sashalom/2023-10-02_Budapest_Sashalom_H8_H9_HÉV_5.jpg",
+    "title": "Sashalom, váró és peron a vonattal",
+    "time": 16.5,
+    "s": 3238,
+    "track": {
+      "km": 3210,
+      "d": 3.8,
+      "up": 1.9,
+      "tkm": 3265,
+      "td": -0.1,
+      "tup": 1.55,
+      "fov": 54
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

@@ -16,7 +16,7 @@ try {
   await waitHev(S);
   for (const view of views) {
     await S.page.evaluate((v, s) => { const h = (window as any).__hev; h.freeze(true); h.setMode(v); h.setTrain(Math.max(s, 60)); }, view, from);
-    await new Promise((r) => setTimeout(r, 500)); await waitReady(S.page, 240000); const load0 = os.loadavg()[0];
+    await new Promise((r) => setTimeout(r, 500)); await waitReady(S.page, 480000); const load0 = os.loadavg()[0];
     const r = await S.page.evaluate(async (from: number, to: number, v: number) => {
       const h = (window as any).__hev, g = h.game, w = g.view, gl = w.renderer.getContext() as WebGL2RenderingContext, F: number[][] = [], T: number[][] = []; let s = Math.max(from, 60), last = 0, n = 0;
       w.renderer.setAnimationLoop(null); if (w.gpuTimer) { w.gpuTimer.record = true; w.gpuTimer.samples.length = 0; }

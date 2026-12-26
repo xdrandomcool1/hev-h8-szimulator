@@ -87,7 +87,7 @@ export function roads(i: LayerInput): void {
         const g0 = e.surf(X[k] + nx * 0.5, Y[k] + ny * 0.5), g1 = e.surf(X[k + 1] + nx * 0.5, Y[k + 1] + ny * 0.5), z = lift(r);
         if (Math.max(H[k] - g0, H[k + 1] - g1) > 0.16 && !cutTrack(e, r, k)) { b.use('env_road', [0, 700], false).color(0.8); const lo = Math.min(g0 - H[k], g1 - H[k + 1], -0.2) - 0.25, a = V(X[k], Y[k], H[k] + lo), c = V(X[k + 1], Y[k + 1], H[k + 1] + lo), d = V(X[k + 1], Y[k + 1], H[k + 1] + z), f = V(X[k], Y[k], H[k] + z); if (left) tqm(b, 'concrete', c, a, f, d); else tqm(b, 'concrete', a, c, d, f); }
         if (!r.kerb) continue;
-        const n = Math.max(1, Math.round(L / 2)); let st = -1; const ok = (t: number) => { const s = r.s[k] + (r.s[k + 1] - r.s[k]) * t, x = X[k] + dx * t + nx * 0.2, y = Y[k] + dy * t + ny * 0.2; return !trim.some(([p, q]) => s > p && s < q) && !blocked(x, y, r, 4) && e.dTrack(x, y, 10) > 3.4; };
+        const n = Math.max(1, Math.round(L / 2)); let st = -1; const reach = walk ? 0.15 + walk : 0.45; const ok = (t: number) => { const s = r.s[k] + (r.s[k + 1] - r.s[k]) * t, x = X[k] + dx * t + nx * 0.2, y = Y[k] + dy * t + ny * 0.2; return !trim.some(([p, q]) => s > p && s < q) && !blocked(x, y, r, 4) && e.dTrack(x, y, 10) > 3.4 && e.dTrack(x + nx * reach, y + ny * reach, 10) > 2.85; };
         for (let m = 0; m <= n; m++) { const good = m < n && ok((m + 0.5) / n); if (good && st < 0) st = m; if (!good && st >= 0) { kerb(i, [X[k] + (dx * st) / n, Y[k] + (dy * st) / n, H[k] + ((H[k + 1] - H[k]) * st) / n], [X[k] + (dx * m) / n, Y[k] + (dy * m) / n, H[k] + ((H[k + 1] - H[k]) * m) / n], nx, ny, walk, left); st = -1; } }
       }
     }

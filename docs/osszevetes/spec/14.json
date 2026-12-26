@@ -1,0 +1,36 @@
+[
+  {
+    "name": "14_mogyorod_a",
+    "photo": "14_mogyorod/2023-09-29_Mogyoród_H8_HÉV_13.jpg",
+    "title": "Mogyoród, íves peron, Gödöllő felé tartó szerelvény",
+    "time": 16.5,
+    "s": 17040,
+    "track": {
+      "km": 17008,
+      "d": -4.0,
+      "up": 1.9,
+      "tkm": 17072,
+      "td": 0.2,
+      "tup": 1.55,
+      "fov": 52
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "14_mogyorod_b",
+    "photo": "14_mogyorod/2025-06-21_Mogyoród_HÉV.jpg",
+    "title": "Mogyoród, peron a nyári fényben",
+    "time": 14,
+    "s": 17040,
+    "track": {
+      "km": 17076,
+      "d": 3.7,
+      "up": 1.9,
+      "tkm": 17014,
+      "td": 0.0,
+      "tup": 1.55,
+      "fov": 52
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

@@ -1,6 +1,6 @@
 // A pályaréteg közös terve: vágányok egységes kezelése, darabokra bontás, kitérők mértana, felsővezeték-támaszok.
 // Világonként egyszer készül (lustán), determinisztikus, ezért a szomszédos darabok pontosan illeszkednek.
-import type { OsmNode } from '../../core/types.ts';
+import type { CrossingData, OsmNode } from '../../core/types.ts';
 import type { TrackPath, TrackPoint, TurnoutData, ChainData } from '../../core/track.ts';
 import type { V3 } from '../../core/mesh.ts';
 import { clamp } from '../../core/coords.ts';
@@ -9,6 +9,28 @@ import { LINE_CHUNK } from '../context.ts';
 
 /** sínfejközép félnyomtáv, sínmagasság (48 kg/m-es profil) */
 export const G2 = 0.7525, RAIL_H = 0.148, SLEEPER = 0.6;
+/** az útburkolat az átjáróban a vágánytengelytől ennyi méteren belül a pályarétegé (roads.ts GAP) */
+export const CROSS_GAP = 2.7;
+/** átjárócsomóponttól ennyi méteren belül keressük a keresztezett vágányokat (Cinkota négy vágány) */
+export const CROSS_REACH = 12;
+/** átjáró félhossza a vágányon: útszélesség / |sin|, plusz ráhagyás, hogy a sínkihagyás és a burkolat egyezzen */
+export function crossHalf(c: { kind: string; roadWidth?: number; roadAngle?: number }, heading: number): number {
+  const w = clamp(c.roadWidth ?? (c.kind === 'road' ? 4 : 2), 1.4, 16), rel = (c.roadAngle ?? heading + Math.PI / 2) - heading, sn = Math.max(0.35, Math.abs(Math.sin(rel)));
+  return w / 2 / sn + (c.kind === 'road' ? 0.95 : 0.28);
+}
+/** Egy útátjáró: az OSM vágányonként külön csomópontot ad, ezeket egy burkolattá vonjuk össze. */
+export interface CrossSite { x: number; y: number; km: number; kind: 'road' | 'foot'; roadWidth?: number; roadAngle?: number; tags: Record<string, string>; members: CrossingData[] }
+export function clusterCrossings(all: CrossingData[]): CrossSite[] {
+  const used = new Set<number>(), out: CrossSite[] = [];
+  for (const c of all) {
+    if (used.has(c.node)) continue; const g = [c]; used.add(c.node); let grew = true;
+    while (grew) { grew = false; for (const d of all) { if (used.has(d.node) || d.kind !== c.kind) continue; if (g.some((e) => { const dist = Math.hypot(d.x - e.x, d.y - e.y), dkm = Math.abs(d.km - e.km), same = d.way == null || e.way == null || d.way === e.way; return (same && dist < 12 && dkm < 7) || (dist < 6 && dkm < 3.5); })) { g.push(d); used.add(d.node); grew = true; } } }
+    const n = g.length, x = g.reduce((s, q) => s + q.x, 0) / n, y = g.reduce((s, q) => s + q.y, 0) / n, km = g.reduce((s, q) => s + q.km, 0) / n;
+    const wide = g.reduce((a, q) => (q.roadWidth ?? 0) > (a.roadWidth ?? 0) ? q : a, g[0]);
+    out.push({ x, y, km, kind: c.kind, roadWidth: wide.roadWidth, roadAngle: wide.roadAngle ?? g.find((q) => q.roadAngle !== undefined)?.roadAngle, tags: Object.assign({}, ...g.map((q) => q.tags)), members: g });
+  }
+  return out;
+}
 export interface Line { i: number; key: 'out' | 'in' | number; kind: 'main' | 'hev' | 'mav'; path: TrackPath; data?: ChainData; box: [number, number, number, number]; /** ebben az s-tartományban él (a közös szakaszt csak a kifelé vágány rajzolja) */ s0: number; s1: number; wired: boolean; runs: Map<number, [number, number][]>; /** a fővágánytól mért távolság jellemző értéke */ far: number }
 export interface Adjust { s0: number; s1: number; f(s: number): [lat: number, up: number] }
 /** egy sínszál kivágásai és helyi eltolásai: kulcs = vágány, oldal (-1 bal, 1 jobb) */
@@ -44,6 +66,9 @@ function makePlan(w: WorldContext): Plan {
     put(ca, [a, L.s1]); L.far = far / n;
   }
   const near: Plan['near'] = (x, y, max, skip) => { const o: ReturnType<Plan['near']> = []; for (const L of lines) { if (L.i === skip || x < L.box[0] - max || x > L.box[2] + max || y < L.box[1] - max || y > L.box[3] + max) continue; const q = L.path.project(x, y, max); if (q && q.s >= L.s0 - 0.01 && q.s <= L.s1 + 0.01) o.push({ line: L, ...q }); } return o; };
+  const mastGap = (x: number, y: number) => { let m = 9; for (const q of near(x, y, 5)) m = Math.min(m, q.dist); return m; };
+  const pickLat = (p: { x: number; y: number; heading: number }, cands: number[]) => cands.find((d) => { const x = p.x + Math.sin(p.heading) * d, y = p.y - Math.cos(p.heading) * d; return mastGap(x, y) >= 1.62 && !net.crossings.some((c) => Math.hypot(c.x - x, c.y - y) < (c.roadWidth ?? 2) / 2 + 1.6); });
+  const LAT_MAST = [-2.35, 2.35, -2.7, 2.7, -3.15, 3.15, -3.6, 3.6, -4.1, 4.1, -4.6, 4.6, -5.2, 5.2, -5.8, 5.8];
 
   // --- kitérők
   const mods: Plan['mods'] = new Map(), mod = (l: number, side: number): RailMods => { const k = railKey(l, side); let m = mods.get(k); if (!m) mods.set(k, (m = { cuts: [], adj: [] })); return m; };
@@ -96,9 +121,31 @@ function makePlan(w: WorldContext): Plan {
   // a befelé vágány és a mellékvágányok hézagai: saját szélső oszlopok
   for (const L of lines) {
     if (!L.wired || L.key === 'out') continue; const inShed = (s: number) => L.data?.shed.some(([a, b]) => s > a - 1 && s < b + 1);
-    for (let pass = 0; pass < 2; pass++) { const l = (attach.get(L.i) ?? []).map((q) => q.s).sort((a, b) => a - b), ends = [L.s0 + 1, ...l, L.s1 - 1]; for (let i = 0; i + 1 < ends.length; i++) { const g = ends[i + 1] - ends[i], n = Math.ceil(g / 46), first = i === 0, last = i === ends.length - 2; for (let k = first ? 0 : 1; k < n + (last ? 1 : 0); k++) { const s = ends[i] + (g * k) / Math.max(1, n); if (l.some((q) => Math.abs(q - s) < 14) || inShed(s) || pass) continue;
-      const p = L.path.at(s), km = L.key === 'in' ? net.toKm('in', s) : kmOf(p.x, p.y); if (over(km) && L.key === 'in') continue; const lat = [-2.6, 2.6, -3.1, 3.1].find((d) => { const x = p.x + Math.sin(p.heading) * d, y = p.y - Math.cos(p.heading) * d; return near(x, y, 2.35, L.i).length === 0 && !net.crossings.some((c) => Math.hypot(c.x - x, c.y - y) < (c.roadWidth ?? 2) / 2 + 2); });
-      place({ line: L.i, s, km, type: lat === undefined ? 'none' : 'side', masts: lat === undefined ? [] : [lat], style: 'batten', feeders: false }, [{ mast: 0, q: { line: L, s, lat: 0, dh: 0 } }]); } } }
+    for (let pass = 0; pass < 2; pass++) { const l = (attach.get(L.i) ?? []).map((q) => q.s).sort((a, b) => a - b), ends = [L.s0 + 1, ...l, L.s1 - 1]; for (let i = 0; i + 1 < ends.length; i++) { const g = ends[i + 1] - ends[i], n = Math.ceil(g / 46), first = i === 0, last = i === ends.length - 2; for (let k = first ? 0 : 1; k < n + (last ? 1 : 0); k++) { const s = ends[i] + (g * k) / Math.max(1, n); if (l.some((q) => Math.abs(q - s) < 14) || inShed(s)) continue;
+      const p = L.path.at(s), km = L.key === 'in' ? net.toKm('in', s) : kmOf(p.x, p.y); if (over(km) && L.key === 'in') continue; const lat = pickLat(p, LAT_MAST);
+      if (lat === undefined) continue;
+      place({ line: L.i, s, km, type: 'side', masts: [lat], style: 'batten', feeders: false }, [{ mast: 0, q: { line: L, s, lat: 0, dh: 0 } }]); } } }
+  }
+  // horgony a villamosított vágány szabad végén: a vezeték ne a semmiben végződjön (C: Cinkota vakvágányai, végállomások)
+  const anchorAt = (L: Line, s: number) => {
+    const list = attach.get(L.i) ?? [];
+    const held = list.find((e) => Math.abs(e.s - s) < 3.2), heldMast = held ? supports[held.sup] : undefined;
+    // a fővonali keretállás nem horgony: a vakvágány végén saját oszlop kell
+    if (heldMast?.masts.length && heldMast.line === L.i) return;
+    if (L.data?.shed.some(([a, b]) => s > a - 1 && s < b + 1)) return;
+    const tryAt = (ss: number) => { const p = L.path.at(ss), lat = pickLat(p, LAT_MAST); return lat === undefined ? null : { p, lat, ss }; };
+    const hit = tryAt(s) ?? tryAt(s < (L.s0 + L.s1) / 2 ? Math.min(L.s1 - 1.2, s + 2.6) : Math.max(L.s0 + 1.2, s - 2.6));
+    if (!hit) return;
+    const km = L.key === 'in' ? net.toKm('in', hit.ss) : L.key === 'out' ? hit.ss : kmOf(hit.p.x, hit.p.y);
+    if (over(km) && L.kind === 'main') return;
+    const id = supports.length, st = 0;
+    supports.push({ type: 'side', line: L.i, s: hit.ss, km, masts: [hit.lat], arms: [{ mast: 0, lat: 0, dh: 0, st }], style: 'batten', feeders: false });
+    list.push({ line: L.i, s: hit.ss, km, lat: st, sup: id }); attach.set(L.i, list);
+  };
+  for (const L of lines) {
+    if (!L.wired) continue;
+    anchorAt(L, L.s0 + 1.3);
+    anchorAt(L, L.s1 - 1.3);
   }
   for (const l of attach.values()) l.sort((a, b) => a.s - b.s);
   return { lines, mods, turnouts, timbers, noSleeper, supports, attach, near };

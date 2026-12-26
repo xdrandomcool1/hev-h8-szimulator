@@ -9,3 +9,5 @@ import './mdl/terrain.ts';
 import './mdl/buildings.ts';
 import './mdl/stations.ts';
 import './mdl/vehicle.ts';
+import './dyn/people.ts';
+import './dyn/cars.ts';

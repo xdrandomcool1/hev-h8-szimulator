@@ -5,3 +5,6 @@ dist/
 out/
 *.part
 .vite/
+
+.claude/settings.local.json
+release/

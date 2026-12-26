@@ -56,15 +56,15 @@ export class LampSet {
   *all(): Iterable<Lamp> { for (const g of this.groups.values()) yield* g; }
   get version(): number { return this.groups.size; }
   update(eye: Vector3, origin: Vector3, night: number, dt: number): void {
-    const h = this.headlight; this.head.intensity = h.on * (night > 0.02 ? 900 * night : 0); this.head.position.copy(h.position).sub(origin); this.head.target.position.copy(this.head.position).addScaledVector(h.direction, 50);
-    this.t -= dt; if (night > 0.02 && this.t <= 0) {
+    const h = this.headlight, lit = night > 0.02; this.head.intensity = h.on * (lit ? 900 * night : 0); this.head.visible = lit && h.on > 0; this.head.position.copy(h.position).sub(origin); this.head.target.position.copy(this.head.position).addScaledVector(h.direction, 50);
+    this.t -= dt; if (lit && this.t <= 0) {
       this.t = 0.25; const best: { l: Lamp; d: number }[] = [];
       for (const g of this.groups.values()) for (const l of g) { const d = (l.x - eye.x) ** 2 + (l.y - eye.y) ** 2 + (l.z - eye.z) ** 2; if (d > 14400) continue; if (best.length < this.pool.length || d < best[best.length - 1].d) { best.push({ l, d }); best.sort((a, b) => a.d - b.d); if (best.length > this.pool.length) best.pop(); } }
       const want = new Set(best.map((b) => b.l)); // aki marad, a helyén marad; az új csak kialudt helyre kerül, így nincs villanás
       for (let i = 0; i < this.pool.length; i++) { const a = this.assigned[i]; if (a && want.has(a)) want.delete(a); else if (this.level[i] <= 0.01) { const n = want.values().next().value; if (n) { want.delete(n); this.assigned[i] = n; this.level[i] = 0; } } }
       this.keep = new Set(best.map((b) => b.l));
     }
-    for (let i = 0; i < this.pool.length; i++) { const l = this.pool[i], a = this.assigned[i], up = a !== null && this.keep.has(a) && night > 0.02; this.level[i] = Math.max(0, Math.min(1, this.level[i] + (up ? dt : -dt) * 2.5)); l.intensity = a ? this.level[i] * a.intensity * night * 30 : 0; if (a) { l.position.set(a.x, a.y, a.z).sub(origin); l.distance = a.range; l.color.copy(this.c.setHex(a.color)); } if (!up && this.level[i] === 0) this.assigned[i] = null; }
+    for (let i = 0; i < this.pool.length; i++) { const l = this.pool[i], a = this.assigned[i], up = a !== null && this.keep.has(a) && lit; this.level[i] = Math.max(0, Math.min(1, this.level[i] + (up ? dt : -dt) * 2.5)); l.intensity = a ? this.level[i] * a.intensity * night * 30 : 0; l.visible = lit && l.intensity > 0; if (a) { l.position.set(a.x, a.y, a.z).sub(origin); l.distance = a.range; l.color.copy(this.c.setHex(a.color)); } if (!up && this.level[i] === 0) this.assigned[i] = null; }
   }
   private keep = new Set<Lamp>();
 }

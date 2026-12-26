@@ -1,0 +1,36 @@
+[
+  {
+    "name": "16_erzsebet_a",
+    "photo": "16_erzsebet_park/2023-09-29_Gödöllő_Erzsébet_park_H8_HÉV_8.jpg",
+    "title": "Erzsébet park, peron a vonattal, fák",
+    "time": 16.5,
+    "s": 22675,
+    "track": {
+      "km": 22708,
+      "d": -3.6,
+      "up": 1.9,
+      "tkm": 22648,
+      "td": 0.0,
+      "tup": 1.55,
+      "fov": 52
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "16_erzsebet_b",
+    "photo": "16_erzsebet_park/2023-09-29_Gödöllő_Erzsébet_park_H8_HÉV_13.jpg",
+    "title": "Erzsébet park, oldalperon és kerítés",
+    "time": 16.5,
+    "s": 22675,
+    "track": {
+      "km": 22638,
+      "d": 3.8,
+      "up": 1.9,
+      "tkm": 22702,
+      "td": 0.1,
+      "tup": 1.55,
+      "fov": 54
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

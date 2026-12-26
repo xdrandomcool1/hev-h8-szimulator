@@ -56,7 +56,7 @@ export const VILLA = [-64, -47, -30, -12, 4, 20, 36, 52, 68]; // fok, a jobb old
 export const FEK = [199, 184, 169, 154, 139, 124];
 { let g = '<circle cx="60" cy="60" r="60" fill="#23211c"/>' + scratches(120, 120, 40, '#b8b2a0', 0.4, 0.2); FEK.forEach((a, i) => { const t = (a * P) / 180; g += T(0, 3, ['0', 'LE', '1', '2', '3', '4'][i], 8, { x: `transform="translate(${60 + Math.cos(t) * 50} ${60 - Math.sin(t) * 50}) rotate(${270 - a})"` }); }); cell('fek', 120, 120, 2.4, g); }
 // --- Knorr-szelep fokozattárcsája (100, középpont 50,50)
-{ let g = '<circle cx="50" cy="50" r="50" fill="#1c1b19"/>'; for (let i = 0; i < 40; i++) { const a = i * 9 * P / 180; g += `<path d="M${50 + Math.cos(a) * 38} ${50 + Math.sin(a) * 38}L${50 + Math.cos(a) * (i % 5 ? 45 : 48)} ${50 + Math.sin(a) * (i % 5 ? 45 : 48)}" stroke="#a9a28c" stroke-width=".9"/>`; } cell('knorr', 100, 100, 2, g + specks(100, 100, 80, '#6d5f44', 0.5, 1)); }
+{ let g = '<circle cx="50" cy="50" r="50" fill="#2c2a26"/>'; for (let i = 0; i < 40; i++) { const a = i * 9 * P / 180; g += `<path d="M${50 + Math.cos(a) * 36} ${50 + Math.sin(a) * 36}L${50 + Math.cos(a) * (i % 5 ? 45 : 48)} ${50 + Math.sin(a) * (i % 5 ? 45 : 48)}" stroke="#d2cbb4" stroke-width="1.05"/>`; } cell('knorr', 100, 100, 2, g + specks(100, 100, 80, '#8a7a58', 0.45, 1)); }
 // --- utastájékoztató előlap (205×88) a 2011-es fotóról; a kijelzőablak: x 62..140, y 16..38
 cell('pis', 205, 88, 2.7, `<rect width="205" height="88" fill="#c3c1bd"/>${specks(205, 88, 60, '#8a8780', 0.3, 0.8)}${scratches(205, 88, 25, '#7b7871', 0.35, 0.25)}<rect x="58" y="12" width="86" height="30" fill="#17170f"/>${T(101, 9.5, 'HEVSET 01', 5.2, { c: '#33322f' })}${T(27, 38, 'HNG', 4.4, { c: '#33322f' })}${T(27, 71, 'STOP', 4.4, { c: '#33322f' })}${T(72, 55, 'KIJELZŐ', 4.4, { c: '#33322f' })}${T(122, 55, 'MEGSZAKÍT', 4.4, { c: '#33322f' })}${T(178, 45, 'JÁRAT', 4.4, { c: '#33322f' })}`);
 // --- rádió előlap (150×48)
@@ -66,7 +66,7 @@ cell('villam', 50, 82, 2.6, '<rect width="50" height="82" rx="6" fill="#f1efe2"/
 cell('szalag', 118, 9, 4, `<rect width="118" height="9" fill="#a58f55"/>${specks(118, 9, 40, '#5a4a28', 0.4, 0.7)}`);
 cell('papir', 210, 148, 1.2, `<rect width="210" height="148" fill="#e9e6d8"/>${T(105, 18, 'MENETREND', 11, { c: '#222' })}${Array.from({ length: 13 }, (_, i) => `<path d="M12 ${30 + i * 8.6}H198" stroke="#555" stroke-width=".7"/>`).join('')}<path d="M80 24V140M125 24V140M160 24V140" stroke="#555" stroke-width=".7"/>`);
 cell('adattabla', 44, 30, 4, `<rect width="44" height="30" fill="#b7b5aa"/><rect x="1" y="1" width="42" height="28" fill="none" stroke="#444" stroke-width=".5"/>${Array.from({ length: 4 }, (_, i) => `<path d="M3 ${8 + i * 6}H41M16 ${4}V26M29 4V26" stroke="#444" stroke-width=".4"/>`).join('')}`);
-cell('knorrtabla', 60, 60, 2, `<path d="M30 6L56 30L30 54L4 30Z" fill="none" stroke="#6b675b" stroke-width="2.5"/>${T(30, 34, 'KB', 13, { c: '#6b675b' })}`);
+cell('knorrtabla', 60, 60, 2, `<rect width="60" height="60" fill="#9a9484"/><rect x="2.5" y="2.5" width="55" height="55" fill="#d2ccbc"/><path d="M30 8L52 30L30 52L8 30Z" fill="none" stroke="#3a3830" stroke-width="2.2"/>`);
 cell('henger', 40, 16, 3, `<rect width="40" height="16" fill="#e8e8e4"/>${T(20, 11, 'HÉV', 9, { c: '#222' })}`);
 
 // csomagolás (skyline)

@@ -1,0 +1,36 @@
+[
+  {
+    "name": "17_szabadsag_a",
+    "photo": "17_szabadsag_ter/2024-03-17_A_Nagy_Világ_2_.jpg",
+    "title": "Szabadság tér környéke, aluljáró-felhajtó (nem a HÉV-peron)",
+    "time": 14,
+    "s": 23214,
+    "track": {
+      "km": 23170,
+      "d": 11.0,
+      "up": 1.7,
+      "tkm": 23235,
+      "td": 8.0,
+      "tup": 1.4,
+      "fov": 55
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "17_szabadsag_b",
+    "photo": "17_szabadsag_ter/2024-03-17_A_Nagy_Világ_4_.jpg",
+    "title": "Szabadság tér környéke, aluljáró murália (nem a HÉV-peron)",
+    "time": 14,
+    "s": 23214,
+    "track": {
+      "km": 23200,
+      "d": 10.0,
+      "up": 1.6,
+      "tkm": 23240,
+      "td": 10.0,
+      "tup": 1.5,
+      "fov": 60
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

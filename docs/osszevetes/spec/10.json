@@ -1,0 +1,36 @@
+[
+  {
+    "name": "10_kistarcsa_a",
+    "photo": "10_kistarcsa/2023-09-29_Kistarcsa_H8_HÉV_7.jpg",
+    "title": "Kistarcsa, állomásépület és peron",
+    "time": 16.5,
+    "s": 10684,
+    "track": {
+      "km": 10650,
+      "d": -3.8,
+      "up": 1.9,
+      "tkm": 10712,
+      "td": 0.1,
+      "tup": 1.55,
+      "fov": 54
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "10_kistarcsa_b",
+    "photo": "10_kistarcsa/2023-09-29_Kistarcsa_H8_HÉV_3.jpg",
+    "title": "Kistarcsa, vágányok a peron felől",
+    "time": 16.5,
+    "s": 10684,
+    "track": {
+      "km": 10722,
+      "d": 3.7,
+      "up": 1.9,
+      "tkm": 10658,
+      "td": 0.0,
+      "tup": 1.55,
+      "fov": 52
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

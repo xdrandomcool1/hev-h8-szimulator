@@ -1,6 +1,7 @@
 // Közös PBR-anyagsegédek: méteres UV, ismétlődést törő mintavétel, makróvariáció, éjszakai emisszió, lombanyag, vezetékanyag.
 // Használat: docs/ANYAGOK.md. Minden itt készült anyag egy közös shaderváltozat-családot használ, ezért olcsó sokat csinálni belőlük.
 import { Color, type ColorRepresentation, DoubleSide, FrontSide, type Material, MeshStandardMaterial, type Side, type Texture, Vector2, Vector4, type WebGLProgramParametersWithUniforms } from 'three';
+import { paramNum } from '../core/query.ts';
 import { HEV } from './shared.ts';
 import { tex } from './textures.ts';
 import './chunks.ts';
@@ -32,13 +33,17 @@ uniform vec2 hevTile; uniform float hevTime; varying vec2 vHevUv;`;
 const FRAG_PARS = /* glsl */ `
 uniform sampler2D hevNoise; uniform vec4 hevMacro; uniform float hevMacroRough; uniform float hevNight; varying vec2 vHevUv;
 #ifdef HEV_STOCHASTIC
+uniform float hevStochFar;
 vec4 hevS; float hevSf; vec2 hevDx, hevDy;
+bool hevStochNear() { return hevStochFar <= 0.0 || length(vViewPosition) < hevStochFar; }
 void hevPrep(vec2 uv) {
+	if (!hevStochNear()) return;
 	hevDx = dFdx(uv); hevDy = dFdy(uv);
 	float k = textureLod(hevNoise, uv * 0.043, 0.0).r * 9.0, i = floor(k), f = fract(k);
 	hevS = vec4(sin(vec2(3.0, 7.0) * i), sin(vec2(3.0, 7.0) * (i + 1.0))); hevSf = f;
 }
 vec4 hevTex(sampler2D s, vec2 uv) {
+	if (!hevStochNear()) return texture2D(s, uv);
 	vec4 a = textureGrad(s, uv + hevS.xy, hevDx, hevDy), b = textureGrad(s, uv + hevS.zw, hevDx, hevDy);
 	return mix(a, b, smoothstep(0.25, 0.75, hevSf - 0.12 * dot(a.rgb - b.rgb, vec3(1.0))));
 }
@@ -51,11 +56,12 @@ vec4 hevTex(sampler2D s, vec2 uv) { return texture2D(s, uv); }
 function patch(m: MeshStandardMaterial, o: TiledOptions): void {
   const s = Array.isArray(o.scale) ? o.scale : [o.scale ?? 1, o.scale ?? 1], mac = o.macro || null;
   const tile = { value: new Vector2(1 / s[0], 1 / s[1]) }, macro = { value: mac ? new Vector4(1 / mac.size, mac.amount, mac.hue ?? 0, 1) : new Vector4() }, rough = { value: mac?.rough ?? 0 }, wind = { value: o.wind ?? 0 }, trans = { value: o.translucency ?? 0 };
-  const st = o.antiTile === 'stochastic', key = `hev${st ? 's' : 'n'}${mac ? 'm' : ''}${o.night ? 'e' : ''}${o.wind ? 'w' : ''}${o.translucency ? 't' : ''}${o.layerBias ? 'b' : ''}`, bias = { value: (o.layerBias ?? 0) * 5e-4 };
+  const st = o.antiTile === 'stochastic' && paramNum('stoch', 1) !== 0, key = `hev${st ? 's' : 'n'}${mac ? 'm' : ''}${o.night ? 'e' : ''}${o.wind ? 'w' : ''}${o.translucency ? 't' : ''}${o.layerBias ? 'b' : ''}`, bias = { value: (o.layerBias ?? 0) * 5e-4 }, stochFar = { value: paramNum('stochfar', 56) };
   m.userData.tiled = { tile, macro, rough };
   m.customProgramCacheKey = () => key;
+  if (st) m.defines = { ...m.defines, HEV_STOCHASTIC: '' };
   m.onBeforeCompile = (sh: WebGLProgramParametersWithUniforms) => {
-    Object.assign(sh.uniforms, { hevTile: tile, hevMacro: macro, hevMacroRough: rough, hevNoise: HEV.hevNoise, hevTime: HEV.hevTime, hevNight: HEV.hevNight, hevSun: HEV.hevSun, hevWind: wind, hevTrans: trans, hevBias: bias });
+    Object.assign(sh.uniforms, { hevTile: tile, hevMacro: macro, hevMacroRough: rough, hevNoise: HEV.hevNoise, hevTime: HEV.hevTime, hevNight: HEV.hevNight, hevSun: HEV.hevSun, hevWind: wind, hevTrans: trans, hevBias: bias, hevStochFar: stochFar });
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = v.replace('#include <common>', `#include <common>${VERT_PARS}\n${o.wind ? 'uniform float hevWind;' : ''}${o.layerBias ? 'uniform float hevBias;' : ''}`);
     v = v.replace('#include <uv_vertex>', `#include <uv_vertex>

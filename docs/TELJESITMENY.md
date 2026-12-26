@@ -1,18 +1,60 @@
 # Teljesítmény
 
-**Állapot: a cél (p95 ≤ 12 ms munkaidő ~2 M háromszöggel, 60 FPS) NEM teljesül, illetve nincs igazolva.** A teljes vonal mérése (`--full`) még nem futott le.
+**Állapot: a cél (p95 ≤ 16,7 ms munka, p99 ≤ 20 ms, teljes vonal, 1728×1117, dpr 1,5) NEM teljesül, és a teljes vonal (`--full`) továbbra sem futott.** A rövid szakasz p95-e a javítás után is 16,7 ms fölött van, ezért a teljes vonalas mérést nem indítottam.
 
-`npm run bench`, látható ablak, 2592×1675, magas minőség, 60 km/h, 0,6–1,1 km, `synth=3`, 2026-12-26 19:26, M1 Pro. Mérés közben más munkások is futottak (1 perces terhelés 12–20 egy 8 magos gépen), ezért a számok rosszabbak lehetnek a valósnál; hogy mennyivel, nem tudjuk.
+`npm run bench -- --from 0.6 --to 1.1 --view both --q "synth=3"`, látható ablak, 2592×1675 (dpr 1,5), magas minőség, 60 km/h, 2026-12-26 20:17–20:19, M1 Pro. Terhelés 7,3→6,8 (fülke) és 6,8→7,7 (külső). A GPU-időzítő továbbra is ellentmondásos (medián nagyobb, mint a munka), döntésre nem használtam.
+
+## Rövid szakasz, alap (javítás után)
 
 | ms | medián | p95 | p99 | max |
 |---|---|---|---|---|
-| fülke, munka (JS + GPU végéig) | 17,5 | 20,5 | 22,8 | 152 |
-| fülke, JS | 1,7 | 2,6 | 5,1 | 31,5 |
-| külső, munka | 15,7 | 21,0 | 24,9 | 43,0 |
-| külső, JS | 1,4 | 4,3 | 5,2 | 24,9 |
+| fülke, munka | 13,7 | 19,5 | 21,5 | 517 |
+| fülke, JS | 1,5 | 2,2 | 2,8 | 16,9 |
+| külső, munka | 14,5 | 18,0 | 19,0 | 37,9 |
+| külső, JS | 1,6 | 2,2 | 2,6 | 3,5 |
 
-- 25 ms feletti képkockaköz: fülke 93 az 1659-ből, külső 77 az 1814-ből.
-- Csúcs: 163 hívás (keret 300), 1,24 M háromszög (keret 3 M). A 2 M-s elfogadási terhelést ez nem éri el.
-- Szűk hely: a képpontshader. `dpr=0.75`-tel a képkocka ~40–50 %-kal rövidebb; a JS és a vágás (~0,5 ms) mellékes.
-- A `GPU` sor (időzítő) ugyanitt 25,5 / 22,7 ms mediánt adott, többet, mint a teljes munkaidő: ez ellentmondás, az időzítőt addig ne használd döntésre, amíg nincs tisztázva.
-- 500 m-en a JS-heap és a geometriaszám érdemben nem nőtt; ekkora szakasz a szivárgás kizárásához kevés.
+- Előző, terheltebb mérés (19:26): fülke munka 17,5 / 20,5, külső 15,7 / 21,0. A medián javult, a p95 még 2–3 ms-mal a 16,7 fölött van.
+- Csúcs: fülke 166 hívás / 1,29 M háromszög, külső 160 / 1,19 M. Keret: 300 hívás, 3 M háromszög. A 2 M-s elfogadási terhelést ez a szakasz nem éri el.
+- Feltöltés max: 2,0 ms (fülke), 0,1 ms (külső). A nagy `bufferSubData` ezen a szakaszon nem okoz képkockaakadást.
+- JS-heap a fülkén 142→129 MB, a külsőn 129→131 MB. 0,5 km a szivárgás kizárásához kevés.
+- Konzolhiba / `errors`: üres.
+
+## Változónként
+
+A dpr/MSAA sorok közben a gép terhelése 11–27 volt, a külső háromszögszám 1,19 M-ről ~0,71 M-re esett (más munkások közben változott a világ). Ezek a sorok **nem döntőek**. A hiányzó sorokat (`taps=4`, `lamps=0`, `lampskip=0`, `stoch=0`, `stochfar=0`, `q=medium`) nem tudtam lemérni: a Chrome bezáródott, a `waitReady` időtúllépett, majd megjelent az `out/.pause-gpu`.
+
+| beállítás | nézet | munka medián / p95 | terhelés | megjegyzés |
+|---|---|---|---|---|
+| alap (dpr 1,5, MSAA 4, taps 9) | fülke | 13,7 / 19,5 | 7,3→6,8 | ez az érvényes alap |
+| alap | külső | 14,5 / 18,0 | 6,8→7,7 | |
+| `dpr=1` | fülke | 13,5 / 23,0 | 14,3→15,8 | terhelt; a külső p95 13,7, a fülke nem |
+| `dpr=1` | külső | 11,0 / 13,7 | 15,8→13,1 | olcsóbb képpont, de a cél dpr 1,5 |
+| `dpr=1.25` | fülke | 16,2 / 24,2 | 13,3→11,4 | terhelt, nem jobb az alapnál |
+| `dpr=1.25` | külső | 13,3 / 18,6 | 11,4→18,4 | háromszög 0,71 M |
+| `samples=2` | fülke | 16,2 / 19,5 | 24,6→19,8 | p95 azonos az alappal, medián rosszabb |
+| `samples=2` | külső | 13,0 / 15,0 | 19,8→14,9 | háromszög 0,71 M |
+| `samples=0` | fülke | 15,6 / 19,2 | 27,3→21,3 | MSAA kikapcsolása nem hozta le a p95-öt |
+| `samples=0` | külső | 12,6 / 17,1 | 21,3→14,3 | |
+| `taps=4` | — | nincs adat | — | Chrome Target closed, majd pause |
+| `lamps=0` | — | nincs adat | — | waitReady 480 s túllépés |
+| `lampskip=0` | — | nincs adat | — | a mérés megszakadt |
+| `stoch=0` / `stochfar=0` | — | nincs adat | — | pause |
+| `q=medium` | — | nincs adat | — | pause |
+
+A dpr=1 külső mediánja mutatja, hogy a képpontshader továbbra is számít, de a fülke p95-e dpr=1 mellett sem ment 16,7 alá ezen a (terhelt) futáson. Az elfogadási mérés dpr 1,5-öt kér, ezért az alap dpr maradt 1,5.
+
+## Mi változott a shaderben
+
+- Nappal a pont- és reflektorlámpa-ciklus kimarad (`hevLit`). Éjjel megmarad.
+- A `tiledStandard` stochastic ága eddig nem kapcsolt `HEV_STOCHASTIC` define-t, ezért nem futott. Most be van kapcsolva, de csak 56 m-en belül; távolabb egy mintavétel.
+- Árnyékminta alapértéke maradt 9, MSAA 4, dpr 1,5: a hiányos mérés miatt nem állítottam át.
+
+## Teljes vonal
+
+`--full` **nem futott**. A rövid szakasz p95 (fülke 19,5 ms, külső 18,0 ms) nem közelíti meg eléggé a 16,7 ms-ot, a gép közben terhelt volt, a végén a GPU-mérés szünetelt.
+
+## Kockázatok
+
+- `env_ground` NaN: ezen a mérésen és a km 1,0 képeken a konzol nem jelzett NaN-t. A `pack.ts` továbbra is kihagyja a hibás háromszögeket. A terep-munkás dolga, ha újra előjön.
+- `glBlitFramebuffer`: a céltextúra `internalFormat = 'RGBA8'`. A mostani shot/bench konzolján nem volt formátumhiba.
+- Nagy közös puffer `bufferSubData`: rövid szakaszon a feltöltés max 2,0 ms. Teljes vonalon nincs mérve.

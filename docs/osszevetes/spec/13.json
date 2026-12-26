@@ -1,0 +1,36 @@
+[
+  {
+    "name": "13_szilasliget_a",
+    "photo": "13_szilasliget/2023-09-29_Kerepes_Szilasliget_H8_HÉV_6.jpg",
+    "title": "Szilasliget, peron, 30-as tábla, vonathomlok",
+    "time": 16.5,
+    "s": 13820,
+    "track": {
+      "km": 13852,
+      "d": -3.5,
+      "up": 1.9,
+      "tkm": 13798,
+      "td": 0.0,
+      "tup": 1.55,
+      "fov": 50
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "13_szilasliget_b",
+    "photo": "13_szilasliget/2023-09-29_Kerepes_Szilasliget_H8_HÉV_9.jpg",
+    "title": "Szilasliget, peron a fák között, induló vonat",
+    "time": 16.5,
+    "s": 13820,
+    "track": {
+      "km": 13788,
+      "d": 3.7,
+      "up": 1.9,
+      "tkm": 13848,
+      "td": 0.1,
+      "tup": 1.55,
+      "fov": 54
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

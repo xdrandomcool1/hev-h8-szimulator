@@ -1,0 +1,36 @@
+[
+  {
+    "name": "11_zsofialiget_a",
+    "photo": "11_zsofialiget/2023-09-29_Kistarcsa_Zsófialiget_H8_HÉV_5.jpg",
+    "title": "Zsófialiget, peron a vonat homlokával",
+    "time": 16.5,
+    "s": 11119,
+    "track": {
+      "km": 11152,
+      "d": -3.6,
+      "up": 1.9,
+      "tkm": 11098,
+      "td": 0.0,
+      "tup": 1.55,
+      "fov": 50
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "11_zsofialiget_b",
+    "photo": "11_zsofialiget/Taken in J_Bahnhof_Zsófialiget_Bahnsteig_A_2026_Kistarcsa.jpg",
+    "title": "Zsófialiget, A peron a névtáblával",
+    "time": 14,
+    "s": 11119,
+    "track": {
+      "km": 11084,
+      "d": -3.5,
+      "up": 1.9,
+      "tkm": 11148,
+      "td": 0.1,
+      "tup": 1.55,
+      "fov": 55
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

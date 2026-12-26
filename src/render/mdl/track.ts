@@ -8,7 +8,7 @@ function geo(f: (b: MeshBuilder) => void): BufferGeometry {
   const b = new MeshBuilder(); b.use('default'); f(b); const m = b.build().meshes[0], g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(m.position, 3)); g.setAttribute('normal', new BufferAttribute(m.normal, 3)); g.setAttribute('uv', new BufferAttribute(m.uv, 2)); g.setAttribute('color', new BufferAttribute(m.color!, 3, true)); g.setIndex(new BufferAttribute(m.index, 1)); return g;
 }
-/** Vasbeton alj (B, Palotakert és Sashalom fotói): 2,42 m, a sín alatt vastagabb, középen vékonyabb, íves végű. */
+/** Vasbeton alj (B, Palotakert, Sashalom és Gödöllő végállomás fotói): 2,42 m, a sín alatt vastagabb, középen vékonyabb, íves végű. */
 function concrete(b: MeshBuilder, fine: boolean): void {
   // félhossz: [x, tető magassága, félszélesség fent, félszélesség lent]
   const half: [number, number, number, number][] = fine ? [[0.0, -0.212, 0.075, 0.115], [0.42, -0.207, 0.08, 0.12], [0.56, -0.17, 0.095, 0.135], [0.94, -0.17, 0.095, 0.135], [1.1, -0.186, 0.092, 0.135], [1.18, -0.212, 0.08, 0.13], [1.21, -0.26, 0.06, 0.12]] : [[0, -0.21, 0.077, 0.12], [0.5, -0.19, 0.09, 0.13], [1.05, -0.178, 0.093, 0.135], [1.21, -0.26, 0.06, 0.12]];

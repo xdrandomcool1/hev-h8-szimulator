@@ -10,7 +10,7 @@ import { planar, tbox, tcyl, tq, tqm } from './tb.ts';
 import { TEX, type TexName, uvBase } from './tex.ts';
 
 type Pick = (bay: number, n: number, floor: number, edge: number, len: number) => TexName;
-interface Style { levels: number; fh: number; roof: 'gable' | 'hip' | 'flat'; pitch: number; wall: number; roofTex: TexName; roofHex: number; bay: number; pick: Pick; chimney?: boolean }
+interface Style { levels: number; fh: number; roof: 'gable' | 'hip' | 'flat'; pitch: number; wall: number; roofTex: TexName; roofHex: number; bay: number; pick: Pick; chimney?: boolean; panel?: boolean }
 const PLASTER = [0xefe4c8, 0xe2c88f, 0xf1eee6, 0xcfd9be, 0xe8c7a8, 0xd6d3cb, 0xe8d58c, 0xd5a582, 0xf3e9d8, 0xdcd2bd], TILE = [0x8f4a38, 0x84432f, 0x74392b, 0x6b4c3e, 0x5d5a57, 0x86614f, 0x94583f], PANEL = [0xe9e4d8, 0xe6d6b4, 0xdfe0dc, 0xe8c9a0, 0xd9e0d4], CLAD = [0xd8dadb, 0xb9c2c8, 0xe6e4dd, 0x9fb0bd, 0xc9cfc4];
 const num = (v?: string): number => { const q = parseFloat(v ?? ''); return q > 0 ? q : 0; };
 
@@ -20,10 +20,11 @@ function style(B: Building, e: Env, r: () => number): Style {
   if (k === 'apartments' || k === 'dormitory' || (k === 'residential' && A > 330) || (lv >= 4 && (k === 'yes' || k === 'residential'))) {
     const tall = lv || (km < 1600 || km > 23500 ? (A > 260 ? 10 : 4) : 4), p = one([0, 1, 2]), w = one(PANEL);
     if (tall < 4) return fin({ levels: 3, fh: 2.9, roof: 'gable', pitch: 0.6, wall: one(PLASTER), roofTex: 'tile', roofHex: one(TILE), bay: 3, pick: (i, _n, f) => (f === 0 && i % 5 === 2 ? 'door' : i % 3 === 1 ? 'balcony' : 'win2') });
-    return fin({ levels: tall, fh: 2.8, roof: 'flat', pitch: 0, wall: w, roofTex: 'flatRoof', roofHex: 0xffffff, bay: 3, pick: (i, n, f, _e, L) => (L < 13 ? (n > 2 && i === n >> 1 ? 'panelSmall' : 'panelBlank') : f === 0 ? (i % 6 === 3 ? 'door' : 'panelSmall') : p === 0 ? (i % 3 === 1 ? 'panelLog' : 'panelWin') : p === 1 ? (i % 4 < 2 ? 'panelWin' : 'panelLog') : i % 5 === 2 ? 'panelSmall' : 'panelWin') });
+    // Palotakert OSM-alaprajzán a tagolt falak sok 2–4 m-es szakaszból állnak; a fotókon ezeken is van ablak. Vak csak az 1,85 m alatti kiugró.
+    return fin({ levels: tall, fh: 2.8, roof: 'flat', pitch: 0, wall: w, roofTex: 'flatRoof', roofHex: 0xffffff, bay: 3, panel: true, pick: (i, n, f, _e, L) => (L < 1.85 ? 'panelBlank' : L < 13 ? (f === 0 ? (i % 4 === 2 ? 'door' : 'panelSmall') : i % 2 ? 'panelWin' : 'panelSmall') : f === 0 ? (i % 6 === 3 ? 'door' : 'panelSmall') : p === 0 ? (i % 3 === 1 ? 'panelLog' : 'panelWin') : p === 1 ? (i % 4 < 2 ? 'panelWin' : 'panelLog') : i % 5 === 2 ? 'panelSmall' : 'panelWin') });
   }
   if (k === 'industrial' || k === 'warehouse' || k === 'retail' || k === 'supermarket' || k === 'commercial' || k === 'service' || (k === 'yes' && A > 900)) {
-    const shop = k === 'retail' || k === 'commercial' || !!t.shop, br = !shop && r() < 0.2, old = br ? 'brickWin' : 'hiWin';
+    const shop = (k === 'retail' || k === 'commercial' || !!t.shop) && !['garden_centre', 'doityourself', 'trade', 'agrarian', 'car', 'car_repair'].includes(t.shop ?? ''), br = !shop && t.shop !== 'garden_centre' && r() < 0.2, old = br ? 'brickWin' : 'hiWin';
     return fin({ levels: A > 2500 ? 2 : 1, fh: shop ? 4.2 : 5 + r() * 1.5, roof: 'flat', pitch: 0, wall: br ? 0xffffff : one(CLAD), roofTex: 'flatRoof', roofHex: 0xffffff, bay: shop ? 4 : 5, pick: (i, _n, f, ed) => (shop ? (f === 0 && ed % 2 === 0 ? 'shop' : 'clad') : f === 0 && i % 6 === 2 ? 'gate' : br ? old : i % 2 ? old : 'clad') });
   }
   if (['school', 'kindergarten', 'hospital', 'university', 'public', 'office', 'civic', 'fire_station', 'transportation', 'government'].includes(k) || (k === 'yes' && (t.amenity === 'school' || t.amenity === 'clinic'))) { const o = k === 'office' || r() < 0.3, f0 = r() < 0.6; return fin({ levels: k === 'kindergarten' ? 1 : A > 700 ? 3 : 2, fh: 3.3, roof: f0 ? 'flat' : 'hip', pitch: 0.5, wall: one(PLASTER), roofTex: f0 ? 'flatRoof' : 'tile', roofHex: f0 ? 0xffffff : one(TILE), bay: 3, pick: (i, _n, f, ed) => (f === 0 && ed === 0 && i === 2 ? 'door' : o ? 'ribbon' : 'win3') }); }
@@ -41,7 +42,10 @@ function one({ chunk: { ox, oy, oh }, b }: LayerInput, e: Env, B: Building): voi
   let ring = toRing(B.ring); if (ring.length < 3 || B.area < 4) return; if (ringArea(ring.flat()) < 0) ring = ring.reverse(); const r = rng(hash(B.id)), o = obb(ring), fill = B.area / (4 * o.a * o.b || 1);
   const G = ring.map((p) => e.surf(p[0], p[1])), lo = Math.min(...G), base = Math.max(G.reduce((a, v) => a + v, 0) / G.length, Math.max(...G) - 1) + 0.12, P = (x: number, y: number, h: number): V3 => [x - ox, h - oh, -(y - oy)], dt = e.dTrack(B.cx, B.cy) - Math.sqrt(B.area) * 0.7;
   if (B.t.building === 'roof' || B.t.building === 'carport') { b.use('env', [0, 1500], true).color(0.75, 0.78, 0.78); const h = base + (num(B.t.height) || 4.6); slab(ring, B.holes, h - 0.35, h, P, b); for (const s of [-1, 1]) for (const t of [-1, 1]) { const x = o.cx + o.ux * s * (o.a - 0.6) - o.uy * t * (o.b - 0.6), y = o.cy + o.uy * s * (o.a - 0.6) + o.ux * t * (o.b - 0.6); if (inRing(x, y, B.ring)) tcyl(b, 'metal', P(x, y, lo - 0.3), P(x, y, h - 0.3), 0.12, 0.12, 6); } return; }
-  const S = style(B, e, r), church = B.t.building === 'church' || (B.t.amenity === 'place_of_worship' && B.area > 90), top = base + S.levels * S.fh * (church ? 1.9 : 1), flat = S.roof === 'flat' && !church;
+  const S = style(B, e, r), church = B.t.building === 'church' || (B.t.amenity === 'place_of_worship' && B.area > 90);
+  // 4 szint fölött és OSM roof:shape=flat esetén lapos tető (az 1,7 km-es 10 szintes iroda eddig nyereg/konty tetőt kapott)
+  if (!church && (S.levels > 4 || B.t['roof:shape'] === 'flat')) { S.roof = 'flat'; S.pitch = 0; S.roofTex = 'flatRoof'; S.roofHex = 0xffffff; S.chimney = false; }
+  const top = base + S.levels * S.fh * (church ? 1.9 : 1), flat = S.roof === 'flat' && !church;
   // falak: az 1. él a leghosszabb
   let k0 = 0, best = 0; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L > best) { best = L; k0 = i; } });
   const near = dt < 95, draw = (detail: boolean): void => {
@@ -50,7 +54,7 @@ function one({ chunk: { ox, oy, oh }, b }: LayerInput, e: Env, B: Building): voi
       const j = hole ? i : (i + k0) % R.length, p = R[j], q = R[(j + 1) % R.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 0.12) continue; const n = Math.max(1, Math.round(L / S.bay)), X = (t: number, h: number): V3 => P(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, h);
       b.hex(S.wall); const nx = (q[1] - p[1]) / L, nz = (q[0] - p[0]) / L; // kifelé mutató normális három tengelyben: (nx, 0, nz)
       if (base > lo - 0.3) { b.color(0.72); tqm(b, 'plinth', X(0, lo - 0.5), X(1, lo - 0.5), X(1, base), X(0, base)); b.hex(S.wall); }
-      if (L < 1.7) { tqm(b, 'plaster', X(0, base), X(1, base), X(1, top), X(0, top)); if (flat) tqm(b, 'plaster', X(0, top), X(1, top), X(1, top + 0.45), X(0, top + 0.45)); continue; }
+      if (L < (S.panel ? 1.15 : 1.7)) { tqm(b, 'plaster', X(0, base), X(1, base), X(1, top), X(0, top)); if (flat) tqm(b, 'plaster', X(0, top), X(1, top), X(1, top + 0.45), X(0, top + 0.45)); continue; }
       const name = (c: number, f: number): TexName => (church ? 'church' : S.pick(c, n, f, i, L)), F = church ? 1 : S.levels, fh = (top - base) / F;
       if (detail) { for (let f = 0; f < F; f++) for (let c = 0; c < n; c++) bay(b, name(c, f), (t, h, d) => { const v = X((c + t) / n, base + (f + h) * fh); return [v[0] - nx * d, v[1], v[2] - nz * d]; }); }
       else for (const [f0, f1] of F > 1 ? [[0, 1], [1, F]] : [[0, 1]]) for (let c = 0; c < n; ) { const t = name(c, f0); let m = c + 1; while (m < n && name(m, f0) === t) m++; tq(b, t, X(c / n, base + f0 * fh), X(m / n, base + f0 * fh), X(m / n, base + f1 * fh), X(c / n, base + f1 * fh), 0, 0, m - c, f1 - f0); c = m; }

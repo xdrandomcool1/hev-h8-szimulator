@@ -1,0 +1,36 @@
+[
+  {
+    "name": "09_korhaz_a",
+    "photo": "09_kistarcsa_korhaz/2023-10-04_Kistarcsa_kórház_H8_HÉV_19.jpg",
+    "title": "Kistarcsa, kórház, peron a felüljáró alatt",
+    "time": 16.5,
+    "s": 9644,
+    "track": {
+      "km": 9610,
+      "d": -3.6,
+      "up": 1.9,
+      "tkm": 9668,
+      "td": 0.1,
+      "tup": 1.55,
+      "fov": 54
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "09_korhaz_b",
+    "photo": "09_kistarcsa_korhaz/2023-09-29_Kistarcsa_kórház_H8_HÉV_13.jpg",
+    "title": "Kistarcsa, kórház, aluljáró és érkező vonat",
+    "time": 17,
+    "s": 9644,
+    "track": {
+      "km": 9682,
+      "d": 3.8,
+      "up": 1.9,
+      "tkm": 9618,
+      "td": 0.0,
+      "tup": 1.55,
+      "fov": 52
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

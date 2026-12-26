@@ -1,33 +1,53 @@
 // Útátjárók és gyalogos átkelők burkolata a vágányoknál, labirintkorlátok, figyelmeztető táblák. A sorompó és a fényjelző: src/render/dyn/crossings.ts.
 import type { LayerInput } from '../context.ts';
 import type { V3 } from '../../core/mesh.ts';
-import type { CrossingData } from '../../core/types.ts';
 import { clamp } from '../../core/coords.ts';
 import { textSign } from '../../core/signs.ts';
-import { G2, at3, type Line, type Plan } from './track_plan.ts';
+import { CROSS_GAP, CROSS_REACH, G2, at3, clusterCrossings, crossHalf, type Line, type Plan } from './track_plan.ts';
 import { frameAt } from './track.ts';
 
 /** a burkolat lapjainak felső síkja a sínkorona alatt */
 const DROP = 0.012;
 export function buildCrossings(i: LayerInput, P: Plan): void {
-  const { ox, oy, oh, km0, km1 } = i.chunk, net = i.world.track, b = i.b, mine = net.crossings.filter((c) => c.km >= km0! && c.km < km1!), lineAt = (c: CrossingData) => P.near(c.x, c.y, 1.6).sort((p, q) => p.dist - q.dist);
+  const { ox, oy, oh, km0, km1 } = i.chunk, net = i.world.track, b = i.b, mine = clusterCrossings(net.crossings).filter((c) => c.km >= km0! && c.km < km1!);
   for (const c of mine) {
-    const hit = lineAt(c)[0]; if (!hit || hit.line.kind === 'mav') continue; const L: Line = hit.line, p0 = L.path.at(hit.s), w = clamp(c.roadWidth ?? 2, 1.4, 11), rel = (c.roadAngle ?? p0.heading + Math.PI / 2) - p0.heading, sn = Math.sin(rel), cs = Math.cos(rel), th = Math.abs(sn) < 0.35 ? Math.sign(sn || 1) * 0.35 : sn, half = w / 2 / Math.abs(th), sh = clamp(-cs / th, -2.2, 2.2);
+    const hits = c.members.flatMap((m) => P.near(m.x, m.y, CROSS_REACH)).filter((h) => h.line.kind !== 'mav').sort((p, q) => p.dist - q.dist), seen = new Set<number>();
+    for (const hit of hits) {
+    if (seen.has(hit.line.i)) continue; seen.add(hit.line.i); const L: Line = hit.line, p0 = L.path.at(hit.s), w = clamp(c.roadWidth ?? 2, 1.4, 16), rel = (c.roadAngle ?? p0.heading + Math.PI / 2) - p0.heading, sn = Math.sin(rel), cs = Math.cos(rel), th = Math.abs(sn) < 0.35 ? Math.sign(sn || 1) * 0.35 : sn, half = crossHalf(c, p0.heading), sh = clamp(-cs / th, -2.2, 2.2);
     const others = P.near(p0.x, p0.y, 6.5, L.i).map((q) => { const e = q.line.path.at(q.s); return { lat: (e.x - p0.x) * Math.sin(p0.heading) - (e.y - p0.y) * Math.cos(p0.heading), dh: e.h - p0.h }; }).filter((q) => Math.abs(q.lat) > 1.7), lg = others.filter((q) => q.lat < 0).sort((x, y) => y.lat - x.lat)[0], rg = others.filter((q) => q.lat > 0).sort((x, y) => x.lat - y.lat)[0], road = c.kind === 'road';
-    // sávok keresztben: [bal szél, jobb szél]; a sínek mellett nyomcsatorna
-    const R0 = G2 - 0.036, R1 = G2 + 0.04, out = road ? 2.7 : 2.0, bands: [number, number][] = [[lg ? lg.lat / 2 : -out, -R1], [-R0 + 0.055, R0 - 0.055], [R1, rg ? rg.lat / 2 : out]], n = 5, near: [number, number] = [0, road ? 700 : 350];
+    // sávok keresztben: [bal szél, jobb szél]; a sínek mellett nyomcsatorna. A külső szél a roads GAP-jén túl ér, hogy ne maradjon rés.
+    const R0 = G2 - 0.036, R1 = G2 + 0.04, out = road ? CROSS_GAP + 0.55 : 2.15, bands: [number, number][] = [[lg ? lg.lat / 2 : -out, -R1], [-R0 + 0.055, R0 - 0.055], [R1, rg ? rg.lat / 2 : out]], n = road ? 8 : 5, near: [number, number] = [0, road ? 700 : 350];
     const pt = (lat: number, k: number, up: number, dh = 0): V3 => { const p = L.path.at(hit.s + lat * sh + (k / n - 0.5) * 2 * half); return at3(p, lat, up + dh, ox, oy, oh); };
-    const edge = (lat: number) => (lg && lat === lg.lat / 2 ? lg.dh / 2 : rg && lat === rg.lat / 2 ? rg.dh / 2 : 0), mat = road ? 'asphalt' : 'trk_conc', tint = road ? 0.95 : 0.7;
-    b.use(mat, near, false).color(tint); for (const [x0, x1] of bands) for (let k = 0; k < n; k++) b.quad(pt(x0, k, -DROP, edge(x0)), pt(x1, k, -DROP, edge(x1)), pt(x1, k + 1, -DROP, edge(x1)), pt(x0, k + 1, -DROP, edge(x0)), [x0 + 50, (2 * half * k) / n, x1 + 50, (2 * half * (k + 1)) / n]);
+    const edge = (lat: number) => (lg && lat === lg.lat / 2 ? lg.dh / 2 : rg && lat === rg.lat / 2 ? rg.dh / 2 : 0), mat = road ? 'asphalt' : 'trk_conc', tint = road ? 1 : 0.7;
+    const face = (A: V3, B: V3, C: V3, D: V3, uv?: [number, number, number, number]) => { const uy = (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]); if (uy >= 0) b.quad(A, B, C, D, uv); else b.quad(B, A, D, C, uv); };
+    b.use(mat, near, false).color(tint); for (const [x0, x1] of bands) for (let k = 0; k < n; k++) face(pt(x0, k, -DROP, edge(x0)), pt(x1, k, -DROP, edge(x1)), pt(x1, k + 1, -DROP, edge(x1)), pt(x0, k + 1, -DROP, edge(x0)), [x0 + 50, (2 * half * k) / n, x1 + 50, (2 * half * (k + 1)) / n]);
     b.color(tint * 0.55); // végek és a nyomcsatorna oldala
     for (const [x0, x1] of bands) { b.quad(pt(x0, 0, -0.3), pt(x1, 0, -0.3), pt(x1, 0, -DROP, edge(x1)), pt(x0, 0, -DROP, edge(x0))); b.quad(pt(x1, n, -0.3), pt(x0, n, -0.3), pt(x0, n, -DROP, edge(x0)), pt(x1, n, -DROP, edge(x1))); }
     for (let k = 0; k < n; k++) for (const s of [-1, 1]) { const g = s * (R0 - 0.055), q0 = pt(g, k, -0.09), q1 = pt(g, k + 1, -0.09), t0 = pt(g, k, -DROP), t1 = pt(g, k + 1, -DROP); if (s > 0) b.quad(q0, q1, t1, t0); else b.quad(q1, q0, t0, t1); }
     if (road) { b.use('trk_rail', [0, 60], false).color(1); for (const s of [-1, 1]) { const g = s * (R0 - 0.06); for (let k = 0; k < n; k++) b.quad(pt(g - 0.012, k, -0.008), pt(g + 0.012, k, -0.008), pt(g + 0.012, k + 1, -0.008), pt(g - 0.012, k + 1, -0.008), [0.7, 0, 0.8, 1]); } }
-    // rámpa kifelé, amíg a terep el nem éri a szintet
-    b.use(mat, near, false).color(tint); const gr = (v: V3) => i.world.ground.heightAt(v[0] + ox, oy - v[2]) - oh;
-    for (const [s, o] of [[-1, lg], [1, rg]] as const) if (!o) { const len = road ? 7 : 2.6, st = 4; for (let k = 0; k < n; k++) for (let q = 0; q < st; q++) { const f = (e: number, kk: number): V3 => { const l = s * (out + (len * e) / st), v = pt(l, kk, -DROP), g = gr(v) + (road ? 0.09 : 0.05), t = e / st, m = v[1] * (1 - t) + g * t; return [v[0], Math.max(m, g), v[2]]; }, A = f(q, k), B = f(q + 1, k), C = f(q + 1, k + 1), D = f(q, k + 1), uv: [number, number, number, number] = [50 + q * 1.7, k, 50 + (q + 1) * 1.7, k + 1]; if (s > 0) b.quad(A, B, C, D, uv); else b.quad(B, A, D, C, uv); } }
+    // rámpa az út tengelye mentén, a burkolat külső szélétől a megmaradó útburkolatig (C: hossz fotóarány)
+    b.use(mat, near, false).color(tint);
+    const ang = c.roadAngle ?? p0.heading + Math.PI / 2, rdx = Math.cos(ang), rdy = Math.sin(ang);
+    const leftX = -Math.sin(p0.heading), leftY = Math.cos(p0.heading), toLeft = rdx * leftX + rdy * leftY;
+    const ramp = (latEdge: number, sign: number) => {
+      const len = road ? 5.4 : 2.2, st = 6, nw = 5, deckH = p0.h - DROP, px = -rdy, py = rdx;
+      const corner = (e: number, kk: number): V3 => {
+        const along = (kk / nw - 0.5) * (w + 0.35), dist = (len * e) / st, p = L.path.at(hit.s);
+        const x = p.x + Math.sin(p.heading) * latEdge + rdx * sign * dist + px * along;
+        const y = p.y - Math.cos(p.heading) * latEdge + rdy * sign * dist + py * along;
+        const g = i.world.ground.heightAt(x, y), t = e / st, roadH = g + (road ? 0.06 : 0.04), h = deckH * (1 - t) * (1 - t) + roadH * (1 - (1 - t) * (1 - t));
+        return [x - ox, Math.max(h, g + 0.025) - oh, -(y - oy)];
+      };
+      for (let k = 0; k < nw; k++) for (let q = 0; q < st; q++) face(corner(q, k), corner(q + 1, k), corner(q + 1, k + 1), corner(q, k + 1), [q * 1.1, k * (w / nw), (q + 1) * 1.1, (k + 1) * (w / nw)]);
+      b.color(tint * 0.55);
+      for (const kk of [0, nw]) for (let q = 0; q < st; q++) { const A = corner(q, kk), B = corner(q + 1, kk), C: V3 = [B[0], B[1] - 0.16, B[2]], D: V3 = [A[0], A[1] - 0.16, A[2]]; b.quad(A, D, C, B); }
+      b.color(tint);
+    };
+    if (!lg) ramp(-out, toLeft >= 0 ? 1 : -1);
+    if (!rg) ramp(out, toLeft >= 0 ? -1 : 1);
     b.color(1);
-    if (!road && (c.tags['crossing:chicane'] === 'yes')) chicane(i, L, hit.s, sh, w, !lg, !rg);
+    if (seen.size === 1 && !road && (c.tags['crossing:chicane'] === 'yes')) chicane(i, L, hit.s, sh, w, !lg, !rg);
+    }
   }
 }
 /** Labirintkorlát zöld acélcsőből (B: a megállók zöld csőkorlátai), mindkét külső oldalon két egymást átfedő korláttal, felirattal. */

@@ -1,0 +1,36 @@
+[
+  {
+    "name": "00_ors_a",
+    "photo": "00_ors_vezer_tere/2026-06-21_Örs_vezér_tere_HÉV_station_2026_1.jpg",
+    "title": "Örs vezér tere, középperon a bakok felé, kijelző",
+    "time": 16,
+    "s": 32,
+    "track": {
+      "km": 48,
+      "d": -2.2,
+      "up": 1.9,
+      "tkm": 8,
+      "td": -2.0,
+      "tup": 1.6,
+      "fov": 58
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "00_ors_b",
+    "photo": "00_ors_vezer_tere/2023-09-29_Budapest_Örs_vezér_tere_H8_H9_HÉV_10.jpg",
+    "title": "Örs vezér tere, középperon Gödöllő felé, V-tető",
+    "time": 15,
+    "s": 40,
+    "track": {
+      "km": 22,
+      "d": -2.4,
+      "up": 1.85,
+      "tkm": 90,
+      "td": -1.5,
+      "tup": 1.5,
+      "fov": 55
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

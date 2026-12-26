@@ -1,0 +1,36 @@
+[
+  {
+    "name": "02_nagyicce_a",
+    "photo": "02_nagyicce/2023-10-02_Budapest_Nagyicce_H8_H9_HÉV_13.jpg",
+    "title": "Nagyicce, peron és váró, érkező vonat",
+    "time": 16.5,
+    "s": 2324,
+    "track": {
+      "km": 2292,
+      "d": 3.8,
+      "up": 1.9,
+      "tkm": 2348,
+      "td": -0.1,
+      "tup": 1.55,
+      "fov": 54
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "02_nagyicce_b",
+    "photo": "02_nagyicce/2023-10-02_Budapest_Nagyicce_H8_H9_HÉV_3.jpg",
+    "title": "Nagyicce, állomásépület a vonat mögött",
+    "time": 16.5,
+    "s": 2320,
+    "track": {
+      "km": 2355,
+      "d": 7.5,
+      "up": 1.9,
+      "tkm": 2305,
+      "td": -0.5,
+      "tup": 1.55,
+      "fov": 52
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

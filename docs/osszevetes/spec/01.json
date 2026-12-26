@@ -1,0 +1,36 @@
+[
+  {
+    "name": "01_rakosfalva_a",
+    "photo": "01_rakosfalva/2023-10-02_Budapest_Rákosfalva_H8_H9_HÉV_10.jpg",
+    "title": "Rákosfalva, jobb oldali peron, Örs felé néző szerelvény",
+    "time": 16.5,
+    "s": 1124,
+    "track": {
+      "km": 1152,
+      "d": 3.6,
+      "up": 1.9,
+      "tkm": 1108,
+      "td": 0.1,
+      "tup": 1.55,
+      "fov": 50
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "01_rakosfalva_b",
+    "photo": "01_rakosfalva/2023-10-04_Budapest_Rákosfalva_H8_H9_HÉV_14.jpg",
+    "title": "Rákosfalva, peron a vonat homlokával",
+    "time": 16.5,
+    "s": 1120,
+    "track": {
+      "km": 1092,
+      "d": -3.6,
+      "up": 1.9,
+      "tkm": 1148,
+      "td": -0.1,
+      "tup": 1.55,
+      "fov": 52
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]

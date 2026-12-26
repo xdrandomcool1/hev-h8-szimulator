@@ -1,0 +1,36 @@
+[
+  {
+    "name": "04_repuloter_a",
+    "photo": "04_matyasfold_repuloter/2023-10-02_Budapest_Mátyásföld_repülőtér_H8_H9_HÉV_7.jpg",
+    "title": "Mátyásföld, repülőtér, peron a vonattal, rácsos tartó",
+    "time": 16.5,
+    "s": 4446,
+    "track": {
+      "km": 4476,
+      "d": -3.7,
+      "up": 1.9,
+      "tkm": 4422,
+      "td": 0.1,
+      "tup": 1.55,
+      "fov": 52
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  },
+  {
+    "name": "04_repuloter_b",
+    "photo": "04_matyasfold_repuloter/2018-12__Mátyásföld_repülőtér_HÉV_Haltestelle_2018_Mátyásföld.jpg",
+    "title": "Mátyásföld, repülőtér, megálló a pálya mentén",
+    "time": 14,
+    "s": 4446,
+    "track": {
+      "km": 4398,
+      "d": 6.8,
+      "up": 1.9,
+      "tkm": 4472,
+      "td": 0.0,
+      "tup": 1.55,
+      "fov": 55
+    },
+    "eval": "(()=>{const v=window.__hev; if(v&&v.game&&v.game.ui) v.game.ui.hudOn=false; const h=document.querySelector('.hud'); if(h) h.hidden=true;})()"
+  }
+]
