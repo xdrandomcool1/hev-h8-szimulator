@@ -18,14 +18,40 @@ Az átadási jegyzetek a munkások saját állításai. Ellenőrizd őket tesztt
 ## Hol tart
 
 <!-- ALLAPOT -->
-(A leálláskor kitöltve.)
+Az 1. mérföldkő kész. **A 2. mérföldkő félkész**, a 3–5. el sem kezdődött. Ellenvonat, hang, valódi fizika, egyedi megálló, `README.md` nincs.
+
+| Terület | Állapot | Koordinátori ellenőrzés |
+|---|---|---|
+| Pálya, felsővezeték, átjárók | Első változat kész, a munkása lezárta. | A `track` + `track_extra` 23 tesztje zöld, a határok változatlanok. Képen jó: sín, zúzottkő, oszlopok, MÁV-híd. Fotóval azonos nézőpontú képpár nincs. |
+| MXA | Be van kötve a játékba, LOD-okkal, ajtókkal, áramszedővel. | A 962-es fotó mellett az arányok jók, a zöld kicsit élénk. Utastér, `dir: -1`, visszajelzők a játékban nincsenek átnézve. |
+| Vezetőfülke | Be van kötve, a kezelőszervek a helyükön vannak, a műszerek mozognak. | A két fotó mellett az elrendezés egyezik, de az árnyékos részek túl sötétek: a Knorr-szelep és a billenőkapcsolók szinte feketék. A 2023-as kép kamerája nem ül pontosan, az ülés nem hasonlít eléggé. |
+| Megjelenítés | Új megjelenítő fut (ég, felhők, 3 fokozatú árnyék, darabkezelő, F3-panel, bench). | **A 60 FPS-es cél nincs igazolva**, az első mérés rosszabb a célnál, és hibás alapon készült. 14 órakor túl sötét volt a kép; azóta módosult az expozíció, az új kép nincs átnézve. |
+| Terep, utak, növényzet, épületek | Terep, utak, első fák kész. | **Az épületek még sima színes dobozok.** Kerítés, lámpa, autó, buszmegálló, víz, távoli erdő nincs. A fák lombja közelről durva. |
+| Szimuláció | **Nincs elkezdve**, csak a próbaváltozat fut. | A műszerek egy része próbaértéket mutat, ellenvonat nincs, a sorompó mindig nyitva. |
+| Megállók | **Nincs elkezdve**, mindenhol az egyszerű alapváltozat áll. | – |
+
+### Legfontosabb javítanivalók
+
+1. **Megvilágítás:** a nappali kép és főleg a fülke árnyékos része legyen a fotókhoz hasonló világosságú.
+2. **Teljesítmény:** GPU-idő csökkentése, majd mérés valódi terheléssel (`docs/atadas/render.md`).
+3. **Épületek:** tető, ablak, homlokzat, panelházak (`docs/atadas/terep.md`).
+4. **Az út- és járdaréteg az átjárókban a sínek fölé rajzol** (pl. Ostoros út). A vágánytengelytől 2,7 m-en belül ne épüljön út, ott a burkolatot a `track_cross.ts` adja. A `src/world/layers/env/roads.ts`-ben javítandó.
+5. **Fülke:** hiányzik a `docs/FULKE.md`.
+
+### Döntések, eltérések
+
+- A `PROMPT.md` hídlistája több helyen téves volt. Az OSM szerint a MÁV-vonal az 1,48 km-nél megy a HÉV fölött, az M0 9,0-nál, az M31 20,49-nél van; a teljes lista a `docs/atadas/palya.md`-ben.
+- Az MXA utastere barna mintás huzattal és barna kapaszkodókkal készült, mert a H8/H9-es fotókon ez látszik. A kék huzat és sárga kapaszkodó a H5-ös kocsiké.
+- Ütközőbakot az Örs-munkás ne építsen, a pályarétegben kész.
+- A munkavezeték magassága a `net.contactHeight(km)`; az áramszedő (`PANTO_WORK_Y = 5.5`) még nincs hozzá igazítva.
+- Az alapértelmezett dátum 2026-05-20, mert a legtöbb fotó lombos évszakban készült.
 <!-- /ALLAPOT -->
 
 ## Következő lépések
 
 1. **Felmérés.** `git status`, `npx tsc --noEmit`, `npx vitest run`, majd képek a játékból (`npm run -s shot -- spec.json out/mappa`). Állapítsd meg, mi fut és mi törött.
 2. **A 2. mérföldkő befejezése.** Folytasd az öt félbehagyott területet, és indítsd el a hatodikat, amely még nem kezdődött el:
-   - pálya, felsővezeték, átjárók (`docs/atadas/palya.md`)
+   - pálya, felsővezeték, átjárók: már csak finomítás és fotó-összevetés (`docs/atadas/palya.md`)
    - MXA külső és utastér (`docs/atadas/mxa.md`)
    - vezetőfülke (`docs/atadas/fulke.md`)
    - megjelenítés, darabkezelés, bench (`docs/atadas/render.md`)
