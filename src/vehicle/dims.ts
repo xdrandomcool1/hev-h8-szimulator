@@ -20,4 +20,6 @@ export const FRONT = {
   /** háromrészes szélvédő: teljes félszélesség és a két osztó helye */
   screenHalf: 1.215, pillarX: 0.625, cornerR: 0.07,
   destY: 2.8, destW: 0.9, destH: 0.16, lampY: 1.32, lampX: [0.8, 1.05],
+  /** B: a homlok a fehér sáv teteje (rakeY0) felett hátradől: z = CAB.frontZ + rake * (y - rakeY0). A 962-es fotó kamerájának visszafejtéséből (2009-09-16_Budapest_HEV_R01). */
+  rake: 0.089, rakeY0: 1.6,
 } as const;

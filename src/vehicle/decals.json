@@ -1,0 +1,15 @@
+{
+  "w": 2048, "h": 1024,
+  "note": "Matricaatlasz: x, y, w, h képpontban (bal felső sarokból). A tools/blender/mxa.py (uv) és a src/vehicle/decals.ts (rajz) közös táblája. Az 'a' sor a szerelvény első, a hátsó M kocsinál az uv 'shift' képponttal lejjebb kerül.",
+  "shift": 376, "shiftY": 0, "shiftH": 376, "shiftX": 1408,
+  "r": {
+    "side": [1412, 4, 336, 368], "numF": [1756, 4, 280, 120],
+    "sideC": [1412, 380, 336, 368], "numFC": [1756, 380, 280, 120],
+    "sideP": [4, 764, 336, 250],
+    "dest": [4, 4, 736, 136], "emblem": [4, 148, 640, 240],
+    "plate": [748, 4, 256, 154], "warn": [652, 166, 240, 100], "leaf": [652, 274, 300, 30], "qr": [900, 166, 52, 212], "red": [652, 312, 110, 48],
+    "sig": [960, 166, 30, 212], "jack": [772, 312, 120, 40], "icons": [1012, 4, 110, 230],
+    "posterA": [4, 396, 300, 216], "posterB": [312, 396, 300, 216], "nosmoke": [620, 396, 130, 240], "strip": [4, 644, 1000, 112], "pict": [758, 396, 110, 240],
+    "frame": [876, 396, 170, 240], "bin": [1054, 396, 120, 180], "door": [1012, 244, 90, 60], "exit": [1110, 244, 60, 60], "tiny": [1180, 4, 90, 40]
+  }
+}

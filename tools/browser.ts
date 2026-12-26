@@ -39,3 +39,13 @@ export async function open(o: { w?: number; h?: number; dpr?: number; headless?:
 export async function waitReady(page: Page, timeout = 120000): Promise<void> {
   await page.waitForFunction(() => { const h = (window as any).__hev; return h && h.settled; }, { timeout, polling: 150 });
 }
+/** Megvárja a játék felületét (window.__hev); modulhiba vagy elszállt indulás esetén azonnal kilép, nem vár az időkorlátig. */
+export async function waitHev(S: Session, timeout = 180000): Promise<void> {
+  const t = Date.now();
+  for (;;) {
+    if (await S.page.evaluate(() => !!(window as any).__hev).catch(() => false)) return;
+    const bad = S.log.find((l) => /status of 500|\[pageerror\]|Failed to fetch dynamically|does not provide an export/.test(l)) ?? (await S.page.evaluate(() => document.getElementById('ui')?.textContent?.startsWith('Indítási hiba') ? document.getElementById('ui')!.textContent : null).catch(() => null));
+    if (bad) { await new Promise((r) => setTimeout(r, 1500)); if (!(await S.page.evaluate(() => !!(window as any).__hev).catch(() => false))) throw new Error('A játék nem indult el: ' + bad); return; }
+    if (Date.now() - t > timeout) throw new Error('A játék nem indult el az időkorláton belül'); await new Promise((r) => setTimeout(r, 200));
+  }
+}

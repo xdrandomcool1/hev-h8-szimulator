@@ -5,6 +5,14 @@ import { clamp } from './coords.ts';
 export interface TrackPoint { x: number; y: number; h: number; /** irányszög rad, kelettől balra */ heading: number; /** emelkedő, + = menetirányban fel */ grade: number; cant: number }
 export interface Projection { s: number; /** előjeles oldaltávolság, + = menetirány szerint jobbra */ d: number; dist: number }
 
+/** Összefüggő mellékvágány-lánc (több OSM-út), 1 m körüli egyenletes mintavétellel, a kitérő csúcsától. */
+export interface ChainData { osm: number[]; kind: 'hev' | 'mav'; electrified: boolean; service?: string; disused: boolean; /** csarnokban futó szakaszok (s) */ shed: [number, number][]; x: number[]; y: number[]; h: number[]; length: number; n: number }
+/** Kitérő: a szülővágány s pontján (a csúcsnál) ágazik ki a gyerek. */
+export interface TurnoutData { node: number; /** az OSM-csomópont helye */ x: number; y: number; parent: TrackId | number; /** a csúcs helye a szülőn */ s: number; /** a szülő s-ének melyik irányába nyílik */ dir: 1 | -1; /** a csúcs felől a nyílás irányába nézve: 1 = jobbra, -1 = balra */ hand: 1 | -1; child: 'in' | number; /** a gyerek eleje vagy vége csatlakozik */ atStart: boolean }
+export interface UnderData { km: number; x: number; y: number; angle: number; way: number; kind: 'culvert' | 'foot' | 'road'; name?: string }
+/** A track.json bővítménye a típusszerződésen felül. */
+export interface TrackExtra { chains: ChainData[]; turnouts: TurnoutData[]; /** a vágány alatti átjárók, átereszek (OSM tunnel) */ unders: UnderData[]; /** a vágányt hordó hidak alatt átvezető utak, vizek */ beneath: { km: number; way: number; angle: number; kind: string }[] }
+
 const CELL = 64;
 
 /** Egy vágány mintavételezett tengelye. A main szál, a worker és a Node-tesztek is ezt használják. */
@@ -87,12 +95,18 @@ export class TrackPath {
   }
 }
 
+/** Mellékvágány-lánc sűrű, vetíthető tengellyel; ugyanazokkal a metódusokkal, mint a fővágány. */
+export interface Chain { index: number; data: ChainData; path: TrackPath }
+
 /** A teljes hálózat: két fővágány + mellékvágányok. */
 export class TrackNetwork {
   readonly out: TrackPath; readonly in: TrackPath;
   readonly aux: AuxTrackData[]; readonly switches: SwitchData[]; readonly crossings: CrossingData[];
+  readonly chains: Chain[]; readonly turnouts: TurnoutData[]; readonly unders: UnderData[]; readonly beneath: TrackExtra['beneath'];
   private kmTab: Float32Array; private inTab: Float32Array;
-  constructor(f: TrackFile) {
+  constructor(f: TrackFile & Partial<TrackExtra>) {
+    this.chains = (f.chains ?? []).map((data, index) => ({ index, data, path: new TrackPath({ id: 'out', length: data.length, step: data.length / (data.x.length - 1), x: data.x, y: data.y, h: data.h, cant: new Array<number>(data.x.length).fill(0), speed: [[0, data.length, 20]], structures: [], stops: [] }) }));
+    this.turnouts = f.turnouts ?? []; this.unders = f.unders ?? []; this.beneath = f.beneath ?? [];
     this.out = new TrackPath(f.tracks[0]); this.in = new TrackPath(f.tracks[1]);
     this.aux = f.aux; this.switches = f.switches; this.crossings = f.crossings;
     const tab = (from: TrackPath, to: TrackPath) => {
@@ -106,6 +120,16 @@ export class TrackNetwork {
   /** bármely vágány s-e → km (a kifelé vágány s-e) */
   toKm(id: TrackId, s: number): number { return id === 'out' ? s : this.look(this.kmTab, s); }
   fromKm(id: TrackId, km: number): number { return id === 'out' ? km : this.look(this.inTab, km); }
+  /**
+   * A munkavezeték magassága a sínkorona felett (m) a kilométertengelyen. C: a fotókon a vezeték a 3,3 m magas kocsitető felett
+   * kb. 2,3–2,4 m-rel fut; közúti átjárónál magasabb, a MÁV-híd alatt alacsonyabb.
+   */
+  contactHeight(km: number): number {
+    let h = 5.65;
+    for (const c of this.crossings) if (c.kind === 'road') { const d = Math.abs(c.km - km); if (d < 60) h = Math.max(h, 5.65 + 0.25 * (d < 12 ? 1 : (60 - d) / 48)); }
+    const d = Math.abs(km - 1481); if (d < 110) h = Math.min(h, 5.2 + 0.45 * clamp((d - 20) / 90, 0, 1));
+    return h;
+  }
   private look(t: Float32Array, s: number): number {
     const f = clamp(s / 10, 0, t.length - 1.001), i = Math.floor(f);
     return t[i] + (t[i + 1] - t[i]) * (f - i);

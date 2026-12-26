@@ -7,7 +7,7 @@
 //   "eval":  tetszőleges JS a kép előtt (window.__hev elérhető)
 import fs from 'node:fs';
 import path from 'node:path';
-import { open, waitReady } from './browser.ts';
+import { open, waitHev, waitReady } from './browser.ts';
 
 const a = process.argv.slice(2), opt = (k: string, d: string) => { const i = a.indexOf(`--${k}`); return i >= 0 ? a.splice(i, 2)[1] : d; };
 const w = +opt('w', '1600'), h = +opt('h', '1000'), dpr = +opt('dpr', '1'), q = opt('q', '');
@@ -15,7 +15,7 @@ const spec = JSON.parse(fs.readFileSync(a[0], 'utf8')), dir = a[1] ?? 'out/shots
 fs.mkdirSync(dir, { recursive: true });
 const S = await open({ w, h, dpr, query: q });
 try {
-  await S.page.waitForFunction(() => (window as any).__hev, { timeout: 120000 });
+  await waitHev(S);
   await S.page.evaluate(() => (window as any).__hev.freeze(true));
   for (const s of spec) {
     await S.page.evaluate((s) => {

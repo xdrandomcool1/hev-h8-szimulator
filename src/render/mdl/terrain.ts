@@ -1,3 +1,4 @@
-// Példányosítható modellek: terrain. registerModels({ kulcs: () => [{ to: 200, parts: [...] }, ...] })
+// Példányosítható modellek: növényzet. Gazdája a terep-munkás. Részletek: envTrees.ts
 import { registerModels } from '../models.ts';
-registerModels({});
+import { treeModels } from './envTrees.ts';
+registerModels(treeModels);
