@@ -26,7 +26,7 @@ function floor(x: number, y: number, rail: number): number | null {
 }
 const out: Record<string, unknown>[] = [];
 for (const st of w.stations) for (const id of ['out', 'in'] as const) {
-  const path = w.track.path(id), stop = path.data.stops[st.index], sides: { side: number; pts: number[][] }[] = [];
+  const path = w.track.path(id), stop = Math.max(path.data.stops[st.index], (id === 'out' ? st.index === 0 : st.index === 19) ? 110 : 0), sides: { side: number; pts: number[][] }[] = [];
   for (const side of [-1, 1]) { const pts: number[][] = []; for (let s = stop - 104; s <= stop + 4; s += 1.5) { if (s < 0 || s > path.length) continue; const p = path.at(s), nx = Math.sin(p.heading) * side, ny = -Math.cos(p.heading) * side; for (let d = 2.1; d <= 5.4; d += 0.6) { const x = p.x + nx * d, y = p.y + ny * d, other = w.track.path(id === 'out' ? 'in' : 'out').project(x, y, 6); if (other && other.dist < 2) break; const h = floor(x, y, p.h); if (h !== null) pts.push([+x.toFixed(2), +y.toFixed(2), +h.toFixed(2), +s.toFixed(1), +(d * side).toFixed(1)]); } } sides.push({ side, pts }); }
   const best = sides.sort((a, b) => b.pts.length - a.pts.length)[0]; out.push({ station: st.index, track: id, side: best.side, pts: best.pts });
   console.log(st.index, st.name, id, best.side > 0 ? 'jobb' : 'bal', best.pts.length, `(másik: ${sides[1].pts.length})`);

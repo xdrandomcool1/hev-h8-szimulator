@@ -200,9 +200,9 @@ function vRoof(i: StationInput, t2: TrackPath, t1: TrackPath): void {
       const rot = p2.heading - Math.PI / 2; // -Z kelet felé; a tábla +Z-je nyugat, a double miatt mindkét oldal
       b.at(cx - ox, ph - oh, -(cy - oy), () => {
         b.use('metal', [0, 300], true).hex(COL).box(0, 0, 0, 0.28, yC + 0.2, 0.28);
-        signs.panel(b, 'ors-nev', 0, yE + 0.55, 0.08, 5.2, 1.08, textSign('Örs vezér tere', { bg: HEV_BLUE, fg: '#f4f7fb', weight: '700' }), { ppm: 150, double: true, range: [0, 300] });
-        b.use('metal', [0, 260], true).hex(0x1c6a36).box(0, yC + 0.22, 0.1, 3.4, 1.7, 0.14);
-        signs.panel(b, 'ors-autocom', 0, yC + 1.07, 0.18, 3.2, 1.5, (g, ww, hh) => {
+        signs.panel(b, 'ors-nev', 0, yE + 0.95, 0.08, 5.2, 1.08, textSign('Örs vezér tere', { bg: HEV_BLUE, fg: '#f4f7fb', weight: '700' }), { ppm: 150, double: true, range: [0, 300] });
+        b.use('metal', [0, 260], true).hex(0x1c6a36).box(0, yC - 1.03, 0.1, 3.4, 1.7, 0.14);
+        signs.panel(b, 'ors-autocom', 0, yC - 0.18, 0.18, 3.2, 1.5, (g, ww, hh) => {
           g.fillStyle = '#0c1210'; g.fillRect(0, 0, ww, hh);
           g.fillStyle = '#d8c27a'; g.font = `600 ${hh * 0.13}px Helvetica, Arial, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
           g.fillText('Örs vezér tere', ww * 0.06, hh * 0.16);

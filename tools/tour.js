@@ -15,3 +15,7 @@ export async function tour(views, cols = 3) {
   }
   document.body.append(c); return 'kész';
 }
+/** egy nézet: név, km, oldaltávolság, magasság → cél km, oldaltávolság, magasság */
+export const v = (n, km, d, up, tkm, td, tup, fov = 60) => ({ n, km, d, up, tkm, td, tup, fov });
+/** épület a vonal felől: km, oldaltávolság; a kamera a vágány és az épület között áll */
+export const house = (n, km, d, back = 55, up = 9) => { const k = Math.abs(d) > 90 ? Math.abs(d) - 75 : 4; return { n, km: km - back, d: Math.sign(d) * k, up, tkm: km, td: d, tup: 5, fov: 58 }; };

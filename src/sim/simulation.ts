@@ -31,11 +31,21 @@ function atStation(path: TrackPath, s: number, stations: StationData[]): number 
   return bd < 50 ? best : -1;
 }
 
+const original = new WeakMap<number[], number[]>();
+/**
+ * Végállomáson a vonat VÉGE áll az ütközőbaknál, tehát az eleje legalább egy vonathosszal beljebb van. A megállópont az OSM-ben a peron közepe,
+ * onnan indítva a szerelvény a bakon túlra lógna. A módosítás csak a két vágány kezdő megállóját érinti.
+ */
+export function setTerminalStops(net: TrackNetwork, length: number): void {
+  for (const p of [net.out, net.in]) { const s = p.data.stops; let o = original.get(s); if (!o) original.set(s, (o = s.slice())); const first = p.id === 'out' ? 0 : s.length - 1; s[first] = Math.max(o[first], length + 2.5); }
+}
+
 export function createSimulation(w: SimWorld, o: StartOptions): Simulation {
   const path = w.net.path(o.dir);
   const order = o.dir === 'out' ? 1 : -1;
   const lastIndex = o.dir === 'out' ? w.stations.length - 1 : 0;
   const consist = consistMass(o.units);
+  setTerminalStops(w.net, consist.length);
   const controls = new Controls();
   const events: SimEvent[] = [];
   const air = createAir();
