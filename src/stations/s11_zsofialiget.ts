@@ -2,7 +2,7 @@
 import type { TrackPath } from '../core/track.ts';
 import {
   EDGE_CLEAR, PLATFORM_H, kitBench, kitBin, kitLamp, kitNameSign, kitPlatformStrip,
-  kitRailing, kitShelter, kitTimetable,
+  kitRailing, kitMidFence, kitShelter, kitTimetable,
 } from './kit/index.ts';
 import type { StationDef, StationInput } from './types.ts';
 
@@ -78,6 +78,7 @@ function furnish(i: StationInput, plat: Plat, shelter: boolean): void {
 
 export function build(i: StationInput): void {
   const plats = platformsOf(i, 2.7);
+  kitMidFence(i, 11002, 11114); // B: fotók
   plats.forEach((p, k) => furnish(i, p, true));
   const road = plats.find((p) => p.path === i.world.track.in);
   if (road) kitRailing(i, { path: road.path, s0: road.s0, s1: road.s1, lateral: road.side * (EDGE_CLEAR + road.width + 1.5), kind: 'green', up: 0, height: 0.85 });

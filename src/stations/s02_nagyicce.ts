@@ -107,6 +107,8 @@ function build(i: StationInput): void {
 
   hall(i);
 
+  // vágányok közti kerítés. B: 2023-as fotók (5, 6, 11, 14)
+  kitRailing(i, { path: out, s0: 2236, s1: 2332, lateral: 1.66, kind: 'mesh', height: 1.15, up: 0 });
   kitNameSign(i, { path: out, s: 2328, lateral: -3.7 });
   kitNameSign(i, { path: inn, s: 22352, lateral: -3.4 });
   kitTimetable(i, { path: inn, s: 22344, lateral: -3.55 });

@@ -3,7 +3,7 @@ import type { TrackPath } from '../core/track.ts';
 import { textSign } from '../core/signs.ts';
 import {
   EDGE_CLEAR, PLATFORM_H, kitBench, kitBin, kitLamp, kitNameSign, kitPlatformStrip,
-  kitRailing, kitShelter, kitTimetable,
+  kitRailing, kitMidFence, kitShelter, kitTimetable,
 } from './kit/index.ts';
 import type { StationDef, StationInput } from './types.ts';
 
@@ -107,6 +107,7 @@ function fence(i: StationInput, plat: Plat): void {
 export function build(i: StationInput): void {
   const plats = platformsOf(i, 3.05);
   for (const p of plats) { furnish(i, p, 'mesh'); fence(i, p); }
+  kitMidFence(i, 9505, 9640); // B: fotók
   underpass(i);
 }
 

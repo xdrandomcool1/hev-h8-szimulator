@@ -30,17 +30,17 @@ export function buildCrossings(i: LayerInput, P: Plan): void {
     const ang = c.roadAngle ?? p0.heading + Math.PI / 2, rdx = Math.cos(ang), rdy = Math.sin(ang);
     const leftX = -Math.sin(p0.heading), leftY = Math.cos(p0.heading), toLeft = rdx * leftX + rdy * leftY;
     const ramp = (latEdge: number, sign: number) => {
-      const len = road ? 5.4 : 2.2, st = 6, nw = 5, deckH = p0.h - DROP, px = -rdy, py = rdx;
+      const len = road ? 6.4 : 3.8, st = 6, nw = 5, deckH = p0.h - DROP, px = -rdy, py = rdx;
       const corner = (e: number, kk: number): V3 => {
         const along = (kk / nw - 0.5) * (w + 0.35), dist = (len * e) / st, p = L.path.at(hit.s);
         const x = p.x + Math.sin(p.heading) * latEdge + rdx * sign * dist + px * along;
         const y = p.y - Math.cos(p.heading) * latEdge + rdy * sign * dist + py * along;
-        const g = i.world.ground.heightAt(x, y), t = e / st, roadH = g + (road ? 0.06 : 0.04), h = deckH * (1 - t) * (1 - t) + roadH * (1 - (1 - t) * (1 - t));
+        const g = i.world.ground.heightAt(x, y), t = e / st, roadH = g + (road ? 0.06 : 0.04), u = t * t * (3 - 2 * t) * 0.35 + t * 0.65, h = deckH * (1 - u) + roadH * u; // közel egyenletes lejtés, lágy végekkel
         return [x - ox, Math.max(h, g + 0.025) - oh, -(y - oy)];
       };
       for (let k = 0; k < nw; k++) for (let q = 0; q < st; q++) face(corner(q, k), corner(q + 1, k), corner(q + 1, k + 1), corner(q, k + 1), [q * 1.1, k * (w / nw), (q + 1) * 1.1, (k + 1) * (w / nw)]);
       b.color(tint * 0.55);
-      for (const kk of [0, nw]) for (let q = 0; q < st; q++) { const A = corner(q, kk), B = corner(q + 1, kk), C: V3 = [B[0], B[1] - 0.16, B[2]], D: V3 = [A[0], A[1] - 0.16, A[2]]; b.quad(A, D, C, B); }
+      for (const kk of [0, nw]) for (let q = 0; q < st; q++) { const A = corner(q, kk), B = corner(q + 1, kk), C: V3 = [B[0], B[1] - 0.75, B[2]], D: V3 = [A[0], A[1] - 0.75, A[2]]; if (kk) b.quad(D, A, B, C); else b.quad(A, D, C, B); b.quad(...(kk ? [A, D, C, B] : [D, A, B, C]) as [V3, V3, V3, V3]); } // tömör oldal a talajig
       b.color(tint);
     };
     if (!lg) ramp(-out, toLeft >= 0 ? 1 : -1);

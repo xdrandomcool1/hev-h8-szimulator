@@ -1,6 +1,7 @@
 // Megálló 15: Szentjakab. OSM-peronok + a 2023-as Commons-fotókon látható elemek.
 // Az ADATLAP szerint „nincs használható fotó”; a photos_index a képeket a 30_line_general csoportba tette.
 // Ami a fotón nem olvasható, C. Részleteket nem állítok tényként.
+import { kitPlatformStrip } from './kit/index.ts';
 import { Matrix4 } from 'three';
 import type { TrackPath } from '../core/track.ts';
 import type { V2 } from '../core/mesh.ts';
@@ -91,16 +92,11 @@ function build(i: StationInput): void {
   for (const p of station.platforms) {
     if (!p.poly) continue;
     const rg = platRange(world, p.poly); if (!rg) continue;
-    const { inner, ring } = strip(world, rg.path, rg.s0, rg.s1, rg.side, ox, oy);
+    const { inner, outer } = strip(world, rg.path, rg.s0, rg.s1, rg.side, ox, oy);
     const hTop = deckH(rg.path, (rg.s0 + rg.s1) / 2, oh);
-    b.use('concrete', [0, 1e9], true).hex(0xb5b1a6).prism(ring, hTop - 0.5, hTop - 0.04);
-    b.use('asphalt', [0, 1e9], false).hex(0xc0bcb2).flat(ring, hTop);
-    b.use('concrete', [0, 260], false).hex(0xf0f0ec);
-    for (let k = 0; k < inner.length - 1; k++) {
-      const a = loc(inner[k][0], inner[k][1], ox, oy), c = loc(inner[k + 1][0], inner[k + 1][1], ox, oy);
-      const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz) || 1;
-      b.quad([a[0], hTop + 0.005, a[1]], [c[0], hTop + 0.005, c[1]], [c[0] - dz / L * 0.07, hTop + 0.005, c[1] + dx / L * 0.07], [a[0] - dz / L * 0.07, hTop + 0.005, a[1] + dx / L * 0.07]);
-    }
+    // a peron a sínkorona lejtését követi (közös kit), a szélessége a megálló saját, ütközésvizsgált értéke
+    const m = Math.floor(inner.length / 2), wide = CLEAR + Math.hypot(outer[m][0] - inner[m][0], outer[m][1] - inner[m][1]);
+    kitPlatformStrip(i, { path: rg.path, s0: rg.s0, s1: rg.s1, latInner: rg.side * CLEAR, latOuter: rg.side * wide, surface: 'asphalt', white: true, yellow: false });
     const mid = (rg.s0 + rg.s1) / 2, lat = rg.side * (CLEAR + 1.45);
     nameBoard(i, rg.path, mid, lat);
     lamp(b, rg.path, rg.s0 + 10, lat, ox, oy, oh);

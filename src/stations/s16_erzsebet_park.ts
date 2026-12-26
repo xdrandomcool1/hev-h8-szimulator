@@ -4,7 +4,7 @@ import type { V2 } from '../core/mesh.ts';
 import type { StationDef, StationInput } from './types.ts';
 import { textSign } from '../core/signs.ts';
 import {
-  kitPlatforms, kitNameSign, kitTimetable, kitShelter, kitBench, kitBin, kitLamp, kitRailing, PLATFORM_H,
+  kitPlatforms, kitNameSign, kitTimetable, kitShelter, kitBench, kitBin, kitLamp, kitRailing, kitMidFence, PLATFORM_H,
 } from './kit/index.ts';
 
 type XY = [number, number];
@@ -12,6 +12,7 @@ const loc = (x: number, y: number, ox: number, oy: number): V2 => [x - ox, -(y -
 
 function build(i: StationInput): void {
   const { world, b, chunk, km } = i, path = world.track.out, ox = chunk.ox, oy = chunk.oy, oh = chunk.oh;
+  kitMidFence(i, 22555, 22670); // B: fotók
   kitPlatforms(i, { surface: 'asphalt', yellow: true, white: true, tactile: false });
 
   // A: kifelé bal (ref A, shelter=no). B: kifelé jobb (ref B, shelter=yes). Oldaltáv C a 3 m-es sávból.

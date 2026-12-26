@@ -7,4 +7,4 @@ export {
 } from './dims.ts';
 export { type KitPlace, kitPath, kitFrame, faceTrackYaw, place } from './frame.ts';
 export { type KitSurface, type KitPlatformOpts, type KitStripOpts, kitPlatforms, kitPlatformStrip } from './platform.ts';
-export { kitNameSign, kitTimetable, kitShelter, kitBench, kitBin, kitLamp, kitRailing, type KitRailOpts } from './furniture.ts';
+export { kitNameSign, kitTimetable, kitShelter, kitBench, kitBin, kitLamp, kitRailing, kitMidFence, type KitRailOpts } from './furniture.ts';

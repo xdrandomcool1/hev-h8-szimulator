@@ -103,7 +103,7 @@ function band(i: StationInput, a: XY[], c: XY[], up: number, mat: string, hex: n
 
 /** Sáv a belső és külső él között; magassága pontonként a sínhez igazodik. */
 function buildSlope(i: StationInput, inner: XY[], outer: XY[], hgt: number, surf: string): void {
-  const { b, chunk } = i, n = Math.min(inner.length, outer.length), P = (p: XY, h: number): [number, number, number] => { const q = local(p[0], p[1], chunk.ox, chunk.oy); return [q[0], h, q[1]]; }, H = inner.slice(0, n).map((p) => railH(i, p[0], p[1]) + hgt), D = 0.75;
+  const { b, chunk } = i, n = Math.min(inner.length, outer.length), P = (p: XY, h: number): [number, number, number] => { const q = local(p[0], p[1], chunk.ox, chunk.oy); return [q[0], h, q[1]]; }, H = inner.slice(0, n).map((p) => railH(i, p[0], p[1]) + hgt), D = 1.3;
   for (let k = 0; k < n - 1; k++) {
     b.use(surf, [0, 1e9], true).color(1).quadUp(P(inner[k], H[k]), P(inner[k + 1], H[k + 1]), P(outer[k + 1], H[k + 1]), P(outer[k], H[k])); b.use('st_concrete', [0, 1e9], true).color(0.86);
     for (const e of [inner, outer]) b.quad(P(e[k], H[k] - D), P(e[k + 1], H[k + 1] - D), P(e[k + 1], H[k + 1]), P(e[k], H[k]));

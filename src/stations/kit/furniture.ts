@@ -49,6 +49,11 @@ export interface KitRailOpts {
 }
 
 /** Korlát a peron külső vagy vágányközi élén, s0→s1. */
+/** Kerítés pontosan a két fővágány között (B: a megállófotók többségén látszik). A távolságot a pályából veszi; 3 m-nél szűkebb köznél nem tesz le semmit. */
+export function kitMidFence(i: StationInput, s0: number, s1: number, height = 1.15): void {
+  const out = i.world.track.out, inn = i.world.track.in, D = 12;
+  for (let s = s0; s < s1 - 1; s += D) { const e = Math.min(s1, s + D), p = out.at((s + e) / 2), q = inn.project(p.x, p.y, 12); if (!q || q.dist < 3 || q.dist > 9) continue; kitRailing(i, { path: out, s0: s, s1: e, lateral: q.dist / 2, kind: 'mesh', height, up: 0 }); }
+}
 export function kitRailing(i: StationInput, o: KitRailOpts): void {
   const path = kitPath(i, o.path), s0 = Math.min(o.s0, o.s1), s1 = Math.max(o.s0, o.s1), h = o.height ?? RAIL_H, kind = o.kind ?? 'green';
   const up = o.up ?? 0.30, step = kind === 'palisade' ? 0.14 : 2.0;

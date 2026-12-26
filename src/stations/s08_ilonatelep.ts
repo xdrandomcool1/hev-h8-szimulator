@@ -4,7 +4,7 @@ import type { V2 } from '../core/mesh.ts';
 import type { StationDef, StationInput } from './types.ts';
 import { textSign } from '../core/signs.ts';
 import {
-  kitNameSign, kitTimetable, kitShelter, kitBench, kitBin, kitLamp, kitRailing, PLATFORM_H, EDGE_CLEAR,
+  kitNameSign, kitTimetable, kitShelter, kitBench, kitBin, kitLamp, kitRailing, kitMidFence, PLATFORM_H, EDGE_CLEAR,
 } from './kit/index.ts';
 
 const CLEAR = EDGE_CLEAR;
@@ -110,6 +110,7 @@ function build(i: StationInput): void {
   const out = i.world.track.out, inn = i.world.track.in;
   // A: OSM 99059636, kifelé bal, s 7515–7623. B: OSM 99059899, befelé bal, s_in 17074–17189.
   const a0 = 7515.0, a1 = 7623.2, b0 = 17073.7, b1 = 17188.8;
+  kitMidFence(i, 7518, 7620); // B: fotók
   drawPlatform(i, out, a0, a1, -1);
   drawPlatform(i, inn, b0, b1, -1);
 

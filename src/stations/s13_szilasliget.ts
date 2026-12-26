@@ -1,4 +1,5 @@
 // Megálló 13: Szilasliget. Oldalperonok, OSM-váró, névtáblák. Méretek: OSM A, fotó B, többi C.
+import { kitPlatformStrip, kitRailing } from './kit/index.ts';
 import { Matrix4 } from 'three';
 import type { TrackPath } from '../core/track.ts';
 import type { V2 } from '../core/mesh.ts';
@@ -134,26 +135,12 @@ function build(i: StationInput): void {
   for (const p of station.platforms) {
     if (!p.poly) continue;
     const rg = platRange(world, p.poly); if (!rg) continue;
-    const { inner, outer, ring } = strip(world, rg.path, rg.s0, rg.s1, rg.side, rg.outer, ox, oy);
+    const { inner, outer } = strip(world, rg.path, rg.s0, rg.s1, rg.side, rg.outer, ox, oy);
     const hTop = deckH(rg.path, (rg.s0 + rg.s1) / 2, oh), hBot = hTop - 0.55;
-    b.use('concrete', [0, 1e9], true).hex(0xb8b4aa).prism(ring, hBot, hTop - 0.04);
-    b.use('asphalt', [0, 1e9], false).hex(0xc4c0b6).flat(ring, hTop);
-    // fehér peronél + sárga biztonsági sáv (B: 2023-as fotók)
-    b.use('concrete', [0, 280], false).hex(0xf2f2ee);
-    for (let k = 0; k < inner.length - 1; k++) {
-      const a = loc(inner[k][0], inner[k][1], ox, oy), c = loc(inner[k + 1][0], inner[k + 1][1], ox, oy);
-      const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz) || 1, nx = (-dz / L) * 0.08 * rg.side, nz = (dx / L) * 0.08 * rg.side;
-      b.quad([a[0], hTop + 0.005, a[1]], [c[0], hTop + 0.005, c[1]], [c[0] + nx, hTop + 0.005, c[1] + nz], [a[0] + nx, hTop + 0.005, a[1] + nz]);
-    }
-    b.use('asphalt', [0, 220], false).hex(0xd4b43a);
-    for (let k = 0; k < inner.length - 1; k++) {
-      const a0 = inner[k], a1 = inner[k + 1];
-      const o0 = atLat(rg.path, rg.s0 + ((rg.s1 - rg.s0) * k) / (inner.length - 1), rg.side * (CLEAR + 0.38));
-      const o1 = atLat(rg.path, rg.s0 + ((rg.s1 - rg.s0) * (k + 1)) / (inner.length - 1), rg.side * (CLEAR + 0.38));
-      const A = loc(a0[0], a0[1], ox, oy), B = loc(a1[0], a1[1], ox, oy), C = loc(o1[0], o1[1], ox, oy), D = loc(o0[0], o0[1], ox, oy);
-      b.quad([A[0], hTop + 0.006, A[1]], [B[0], hTop + 0.006, B[1]], [C[0], hTop + 0.006, C[1]], [D[0], hTop + 0.006, D[1]]);
-    }
-    fence(b, outer, hTop, ox, oy);
+    // a peron a sínkorona lejtését követi (közös kit), a szélessége a megálló saját, ütközésvizsgált értéke
+    const m = Math.floor(inner.length / 2), wide = CLEAR + Math.hypot(outer[m][0] - inner[m][0], outer[m][1] - inner[m][1]);
+    kitPlatformStrip(i, { path: rg.path, s0: rg.s0, s1: rg.s1, latInner: rg.side * CLEAR, latOuter: rg.side * wide, surface: 'asphalt', white: true, yellow: true });
+    kitRailing(i, { path: rg.path, s0: rg.s0, s1: rg.s1, lateral: rg.side * (wide - 0.08), kind: 'green', up: DECK });
     const mid = (rg.s0 + rg.s1) / 2, latSign = rg.side * (CLEAR + 1.7);
     nameBoard(i, rg.path, mid, latSign, 'Szilasliget');
     lamp(b, rg.path, rg.s0 + 12, latSign, ox, oy, oh);
