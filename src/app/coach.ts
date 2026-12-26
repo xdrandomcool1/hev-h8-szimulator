@@ -11,8 +11,9 @@ export interface Advice { kind: AdviceKind; title: string; detail: string; /** a
 const DWELL = 12;
 /** Állomási tartózkodás követése: mióta van nyitva az ajtó. */
 export class Coach {
-  private openFor = 0; private departed = false; private finished = false;
-  reset(): void { this.openFor = 0; this.departed = false; this.finished = false; }
+  /** a legutóbb kért fékfokozat: csak érezhető változásra vált, hogy a tanács ne ugráljon */
+  private lvl = 0; private openFor = 0; private departed = false; private finished = false;
+  reset(): void { this.lvl = 0; this.openFor = 0; this.departed = false; this.finished = false; }
   finish(): void { this.finished = true; }
   /** hátralévő utascsere, s */
   get dwellLeft(): number { return Math.max(0, DWELL - this.openFor); }
@@ -33,9 +34,10 @@ export class Coach {
     // féktávolság a megállópontig; az utolsó métereken a légfék lassabban épül fel, ezért a cél 1,5 m-rel előbb van
     const left = d - 1.5, ms = v / 3.6, need = left > 0.5 ? (ms * ms) / (2 * left) : 9, near = left < 700, cap = lookLimit(w.net.path(w.dir), sim.player.s) + 1.6, urge = near ? Math.min(1, need / 0.62) : 0, m = `${Math.max(0, Math.round(d))} m a megállóig`;
     if (sim.player.speed < 0) return d > -1 ? { kind: 'brake', title: 'Elég, állj meg', detail: 'Visszaértél a megállóhoz.', key: E ? 'S' : 'G', handle: -2, urge: 1 } : { kind: 'hold', title: 'Tolatás', detail: `Még ${Math.round(-d)} m`, handle: 0, reverse: true, urge: 0.5 };
-    if (near && need > 0.92) return { kind: 'brake', title: 'Fékezz erősen!', detail: m, key: E ? 'S' : 'F, G', handle: -3, urge };
-    if (near && need > 0.62) return { kind: 'brake', title: 'Fékezz', detail: `${st.name}: ${m}`, key: E ? 'S' : 'F', handle: -2, urge };
-    if (near && need > 0.34) return { kind: 'brake', title: 'Finoman fékezz', detail: `${st.name}: ${m}`, key: E ? 'S' : 'F', handle: -1, urge };
+    { const up = [0.34, 0.62, 0.92], down = [0.24, 0.42, 0.72]; let l = near ? this.lvl : 0; while (l < 3 && need > up[l]) l++; while (l > 0 && need < down[l - 1]) l--; this.lvl = near ? l : 0; }
+    if (near && this.lvl === 3) return { kind: 'brake', title: 'Fékezz erősen!', detail: m, key: E ? 'S' : 'F, G', handle: -3, urge };
+    if (near && this.lvl === 2) return { kind: 'brake', title: 'Fékezz', detail: `${st.name}: ${m}`, key: E ? 'S' : 'F', handle: -2, urge };
+    if (near && this.lvl === 1) return { kind: 'brake', title: 'Finoman fékezz', detail: `${st.name}: ${m}`, key: E ? 'S' : 'F', handle: -1, urge };
     if (v > cap + 2) return { kind: 'brake', title: `Lassíts ${Math.round(cap)} km/h alá`, detail: `Korlát most ${i.speedLimitKmh} km/h, előtted lassabb szakasz jöhet.`, key: E ? 'S' : 'F', handle: v > cap + 6 ? -2 : -1, urge: 0.6 };
     if (near && need > 0.2) return { kind: 'hold', title: 'Vedd el a gázt, gurulj', detail: `Hamarosan fékezni kell. ${m}`, key: E ? 'S' : 'S', handle: 0, urge };
     if (v < cap - 6) return { kind: 'go', title: near && left < 60 ? 'Húzz előre lassan' : 'Gyorsíts', detail: `Korlát ${i.speedLimitKmh} km/h. ${st.name}: ${d >= 1000 ? `${(d / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(d)} m`}`, key: 'W', handle: near && left < 60 ? 1 : 3, urge };

@@ -70,6 +70,14 @@ export class WorldView {
   private async warm(bs: Batch[]): Promise<void> {
     this.shadows.setSun(this.sky.lightDir, this.sky.lightColor, Math.max(0.01, this.sky.lightIntensity)); this.shadows.invalidate(); this.frame(true, bs); this.frame(true, bs); (this.renderer.getContext() as WebGL2RenderingContext).finish(); await new Promise((ok) => setTimeout(ok, 0));
   }
+  /** Automatikus felbontás: ha tartósan nem tartja a 60 képkockát, csökkenti a képpontarányt; ha bőven belefér, óvatosan emeli. */
+  adaptive = false; private slow = 0; private quick = 0; private maxRatio = 0; private badRatio = 9; private badAt = 0;
+  private adapt(dt: number, now: number): void {
+    if (!this.adaptive || dt <= 0 || document.hidden) return; this.maxRatio ||= this.ratio; if (now - this.badAt > 90000) this.badRatio = 9;
+    if (this.ema > 20.5) { this.slow += dt; this.quick = 0; } else if (this.ema < 17.6) { this.quick += dt; this.slow = 0; } else this.slow = this.quick = 0;
+    if (this.slow > 2.5 && this.ratio > 0.75) { this.badRatio = this.ratio; this.badAt = now; this.ratio = Math.max(0.75, this.ratio * 0.86); this.slow = 0; this.resize(); }
+    else if (this.quick > 9 && this.ratio < this.maxRatio - 0.01) { const r = Math.min(this.maxRatio, this.ratio * 1.09); this.quick = 0; if (r < this.badRatio - 0.02) { this.ratio = r; this.resize(); } }
+  }
   resize(w = innerWidth, h = innerHeight): void { const r = this.renderer; r.setPixelRatio(this.ratio); r.setSize(w, h, false); const W = Math.floor(w * this.ratio), H = Math.floor(h * this.ratio); this.target.setSize(W, H); this.bloom?.setSize(W, H); HEV.hevRes.value.set(W, H); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
   /** minden közeli darab kész-e (képernyőképhez, méréshez) */
   get settled(): boolean { return this.warmed && this.streamer.settled && this.sky.ready; }
@@ -83,7 +91,7 @@ export class WorldView {
   private applySky(): void { const s = this.sky; this.renderer.toneMappingExposure = s.exposure; this.shadows.setSun(s.lightDir, s.lightColor, s.lightIntensity); }
   /** A kamerát (camera) a világgyökér egy gyerekéhez kötve vagy az eye/quaternion alapján állítja a hívó; itt történik az origóváltás és a rajzolás. */
   render(): void {
-    const t0 = performance.now(), dt = Math.min(0.1, (t0 - this.last) / 1000); this.ema += (t0 - this.last - this.ema) * 0.05; this.last = t0; if (!this.warmed) return;
+    const t0 = performance.now(), dt = Math.min(0.1, (t0 - this.last) / 1000); this.ema += (t0 - this.last - this.ema) * 0.05; this.last = t0; if (!this.warmed) return; this.adapt(dt, t0);
     if (this.eye.distanceTo(this.origin) > 400) { this.origin.set(Math.round(this.eye.x), Math.round(this.eye.y), Math.round(this.eye.z)); this.root.position.copy(this.origin).negate(); HEV.hevOrigin.value.set(this.origin.x % 4096, this.origin.y, this.origin.z % 4096); this.streamer.setOrigin(this.origin); this.shadows.invalidate(); }
     this.camera.position.copy(this.eye).sub(this.origin); this.camera.updateMatrixWorld(); HEV.hevTime.value += dt;
     this.sky.update(this.eye); this.applySky(); this.streamer.update(this.eye, this.camera, dt); if (this.streamer.changed) { this.streamer.changed = false; this.shadows.invalidate(); }

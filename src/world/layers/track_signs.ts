@@ -7,6 +7,9 @@ import type { TrackPoint } from '../../core/track.ts';
 import { type Plan, G2, type Line } from './track_plan.ts';
 import { frameAt } from './track.ts';
 
+/** A tools/data/signals.ts kapcsolja be: feljegyzi a fényjelzők végleges helyét. */
+export interface SignalSpot { ref: string; line: string; s: number; dir: 1 | -1; x: number; y: number; h: number; heading: number; red: boolean }
+export const signalLog: { on: boolean; list: SignalSpot[] } = { on: false, list: [] };
 const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif', YEL = '#f2b81c';
 const txt = (s: string, bg: string, fg: string, border = ''): DrawFn => (g, w, h) => { g.fillStyle = bg; g.fillRect(-1, -1, w + 2, h + 2); if (border) { g.strokeStyle = border; g.lineWidth = Math.max(2, h * 0.05); g.strokeRect(g.lineWidth, g.lineWidth, w - 2 * g.lineWidth, h - 2 * g.lineWidth); } g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; let f = h * 0.8; g.font = `700 ${f}px ${FONT}`; const m = g.measureText(s).width; if (m > w * 0.86) f *= (w * 0.86) / m; g.font = `700 ${f}px ${FONT}`; g.fillText(s, w / 2, h * 0.54); };
 const vee = (up: boolean): DrawFn => (g, w, h) => { g.fillStyle = YEL; g.fillRect(-1, -1, w + 2, h + 2); g.strokeStyle = '#141414'; g.lineWidth = w * 0.16; g.lineJoin = 'miter'; g.beginPath(); const a = h * 0.16, z = h * 0.84; if (up) { g.moveTo(w * 0.24, z); g.lineTo(w * 0.5, a + h * 0.1); g.lineTo(w * 0.76, z); } else { g.moveTo(w * 0.24, a); g.lineTo(w * 0.5, z - h * 0.1); g.lineTo(w * 0.76, a); } g.stroke(); };
@@ -28,6 +31,7 @@ export function buildSigns(i: LayerInput, P: Plan): void {
   for (const q of i.world.osm.file.nodes) {
     if (q.t.railway !== 'signal') continue; const e = P.near(q.x, q.y, 3).filter((l) => l.line.kind !== 'mav').sort((x, y) => x.dist - y.dist)[0]; if (!e) continue; const km = net.out.project(q.x, q.y, 60)?.s ?? 0; if (q.t['railway:signal:speed_limit:form'] || q.t['railway:signal:speed_limit_distant:form']) boards.push({ line: e.line.i, s: e.s }); if (!own(km)) continue;
     const dir = dirOf(q, e.line, e.s), side = q.t['railway:signal:position'] === 'right' ? 1 : -1, lat = room(e.line, e.s, dir, side), ins = q.t.inscription;
+    if (q.t['railway:signal:main:form'] === 'light' && signalLog.on) { const p = e.line.path.at(e.s), h = p.heading + (dir > 0 ? 0 : Math.PI); signalLog.list.push({ ref: q.t.ref ?? '', line: String(e.line.key), s: e.s, dir, x: p.x + Math.sin(h) * lat, y: p.y - Math.cos(h) * lat, h: p.h, heading: h, red: !/^(K|V|B|C|A|E)/.test(q.t.ref ?? '') }); }
     if (q.t['railway:signal:main:form'] === 'light') beside(e.line, e.s, dir, lat, (gy) => signal(b, i, gy, q.t.ref ?? '', !/^(K|V|B|C|A|E)/.test(q.t.ref ?? '')));
     else if (q.t['railway:signal:crossing:form'] === 'light') beside(e.line, e.s, dir, lat, (gy) => { post(gy, 2.6, 0.04); b.use('trk_steel', [0, 260], true).hex(0x121516).cyl([0, 2.75, 0.02], [0, 2.75, 0.1], 0.24, 0.24, 18).hex(0xf5f2e6).cyl([0, 2.75, 0.1], [0, 2.75, 0.11], 0.09, 0.09, 12); plate(`u${q.t.ref}`, 2.3, 0.34, 0.2, txt(q.t.ref ?? '', '#f4f2ea', '#111', '#111')); });
     else if (ins && q.t['railway:signal:speed_limit_distant:form']) beside(e.line, e.s, dir, lat, (gy) => { post(gy, 1.95); tri(ins, 1.7); });
@@ -44,12 +48,12 @@ export function buildSigns(i: LayerInput, P: Plan): void {
   for (const { q, e } of bufs) { const km = net.out.project(q.x, q.y, 400)?.s ?? 0; if (!own(km)) continue; const L = e.line, atStart = e.s < L.path.length / 2, s = atStart ? Math.max(e.s, 1.4) : Math.min(e.s, L.path.length - 1.4), ors = km < 100, god = km > 24600, p0 = L.path.at(s), p = { ...p0, heading: p0.heading + (atStart ? 0 : Math.PI) }; const num = ors ? (L.key === 'out' ? '2.' : Math.abs(net.out.project(p.x, p.y, 40)?.d ?? 0) > 8 ? '1.' : '3.') : ''; b.with(frameAt(p, 0, 0, ox, oy, oh), () => (ors || god ? buffer(b, i, num, god) : simple(b))); }
   b.color(1);
 }
-/** Fényjelző: fekete-fehér árboc, ovális fekete lámpaházon fehér szegély, névtábla (B: Cinkota K3, Kerepes). A lámpakép állandó (C). */
-function signal(b: MeshBuilder, i: LayerInput, gy: number, ref: string, red: boolean): void {
+/** Fényjelző: fekete-fehér árboc, ovális fekete lámpaházon fehér szegély, névtábla (B: Cinkota K3, Kerepes). A világító lencsét a render/dyn/signals.ts teszi rá. */
+function signal(b: MeshBuilder, i: LayerInput, gy: number, ref: string, _red: boolean): void {
   b.use('trk_steel', [0, 500], true); b.hex(0x24282a).box(0, gy - 0.2, 0, 0.36, 0.5, 0.36); const y0 = gy + 0.3, n = 6, st = (2.75 - y0) / n; for (let k = 0; k < n; k++) b.hex(k % 2 ? 0xe9e7df : 0x17191a).cyl([0, y0 + st * k, 0], [0, y0 + st * (k + 1), 0], 0.075, 0.075, 10, false);
   const oval = (z0: number, z1: number, rx: number, ry: number, col: number) => { b.hex(col); const r: [number, number][] = Array.from({ length: 16 }, (_, k) => { const t = (k / 16) * 2 * Math.PI, c = Math.cos(t), s = Math.sin(t); return [Math.sign(c) * Math.abs(c) ** 0.7 * rx, 3.55 + Math.sign(s) * Math.abs(s) ** 0.7 * ry]; }); b.sweep(r, [[0, 0, z1], [0, 0, z0]], { closed: true }); };
   oval(0.0, 0.05, 0.31, 0.62, 0xe9e7df); oval(0.02, 0.07, 0.275, 0.585, 0x0f1112); b.hex(0x0f1112).box(0, 3.0, -0.16, 0.36, 1.1, 0.26);
-  for (const [y, c, on] of [[3.86, 0x1fbf5a, !red], [3.55, 0xd22a1e, red], [3.24, 0xd9a21c, false]] as [number, number, boolean][]) { b.hex(0x0b0c0d).cyl([0, y, 0.07], [0, y, 0.2], 0.115, 0.115, 12, false); if (on) b.use('trk_lamp', [0, 1200], false); b.hex(on ? c : 0x1b1d1c).cyl([0, y, 0.075], [0, y, 0.09], 0.1, 0.1, 12); b.use('trk_steel', [0, 500], true); }
+  for (const [y, c, on] of [[3.86, 0x1fbf5a, false], [3.55, 0xd22a1e, false], [3.24, 0xd9a21c, false]] as [number, number, boolean][]) { b.hex(0x0b0c0d).cyl([0, y, 0.07], [0, y, 0.2], 0.115, 0.115, 12, false); if (on) b.use('trk_lamp', [0, 1200], false); b.hex(on ? c : 0x1b1d1c).cyl([0, y, 0.075], [0, y, 0.09], 0.1, 0.1, 12); b.use('trk_steel', [0, 500], true); }
   i.signs.panel(b, `jel${ref}`, 0, 2.62, 0.09, 0.4, 0.28, txt(ref, '#f1efe8', '#111', '#111'), { ppm: 160, range: [0, 160] }); b.color(1);
 }
 /** Csúszó ütközőbak (B: Örs 2019-es és Gödöllő 2023-as fotó): szürke acélkeret két ferde támmal, kerek fehér tárcsa, vágányszám. A vonat a -Z oldalon áll. */

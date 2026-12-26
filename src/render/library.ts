@@ -11,3 +11,4 @@ import './mdl/stations.ts';
 import './mdl/vehicle.ts';
 import './dyn/people.ts';
 import './dyn/cars.ts';
+import './dyn/signals.ts';

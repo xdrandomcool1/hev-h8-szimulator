@@ -95,6 +95,17 @@ function stationHouse(i: StationInput): void {
   b.color(1);
 }
 
+/** Nyitott fapavilon cserépsátorral a felvételi épület mellett. B: 2023-09-29_Kistarcsa_7 fotó; hely és méret C. */
+function pavilion(i: StationInput): void {
+  const { b, chunk, world } = i, path = world.track.out, km = 10668, lat = -9.6, [hx, hy] = atLat(path, km, lat), g = world.ground.heightAt(hx, hy) - chunk.oh;
+  b.with(path.frame(km, lat, 0, chunk.ox, chunk.oy, chunk.oh), () => {
+    const y = g - (path.at(km).h - chunk.oh), w = 2.5, d = 3.4, h = 2.5; b.use('st_wood', [0, 400], true).hex(0x9a6a3c);
+    for (const x of [-w, w]) for (const z of [-d, 0, d]) b.box(x, y - 0.3, z, 0.18, h + 0.3, 0.18); for (const x of [-w, w]) b.box(x, y + 0.35, 0, 0.08, 0.5, d * 2).box(x, y + h, 0, 0.2, 0.2, d * 2 + 0.4); for (const z of [-d, d]) b.box(0, y + h, z, w * 2, 0.2, 0.2); b.box(0, y, 0, 0.5, 0.45, d * 1.4);
+    b.use('st_concrete', [0, 300], false).color(0.8).box(0, y - 0.3, 0, w * 2 + 0.6, 0.32, d * 2 + 0.6); b.use('roof', [0, 600], true).hex(0x9c5a3e); const e = y + h + 0.16, t = e + 1.9, X = w + 0.6, Z = d + 0.6, r = 1.1;
+    b.quad([-X, e, Z], [X, e, Z], [0, t, r], [0, t, r]).quad([X, e, -Z], [-X, e, -Z], [0, t, -r], [0, t, -r]).quad([X, e, Z], [X, e, -Z], [0, t, -r], [0, t, r]).quad([-X, e, -Z], [-X, e, Z], [0, t, r], [0, t, -r]);
+  }); b.color(1);
+}
+
 function footXing(i: StationInput): void {
   const { b, chunk, world } = i, km = 10702.2;
   b.use('st_asphalt', [0, 200], false).color(0.4);
@@ -106,7 +117,7 @@ function footXing(i: StationInput): void {
 
 export function build(i: StationInput): void {
   for (const p of platformsOf(i, 2.85)) furnish(i, p);
-  stationHouse(i); footXing(i);
+  stationHouse(i); pavilion(i); footXing(i);
 }
 
 export const station: StationDef = { index: 10, build };

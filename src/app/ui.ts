@@ -9,15 +9,15 @@ import type { Service } from './service.ts';
 
 const el = <K extends keyof HTMLElementTagNameMap>(t: K, cls = '', text = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(t); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 /** A menü választásai a szimuláción túl. */
-export interface Prefs { drive: 'easy' | 'real' | 'auto'; weather: WeatherKind; coach: boolean; voice: boolean; volume: number }
-export const DEFAULT_PREFS: Prefs = { drive: 'easy', weather: 'clear', coach: true, voice: true, volume: 0.8 };
+export interface Prefs { drive: 'easy' | 'real' | 'auto'; weather: WeatherKind; coach: boolean; voice: boolean; volume: number; quality: 'auto' | 'low' | 'medium' | 'high' }
+export const DEFAULT_PREFS: Prefs = { drive: 'easy', weather: 'clear', coach: true, voice: true, volume: 0.8, quality: 'auto' };
 export interface Credit { file: string; title: string; author: string; license: string; page: string; use?: string }
 
 const NOTE: Record<Prefs['drive'], string> = { easy: 'Egy kar a gáz és a fék, egy gomb az ajtó. A sebességkorlátra a vonat is figyel.', real: 'Villa, menetgomb, villamos fék és Knorr-légfék külön kezelve, mint a valódi MXA-n.', auto: 'A vonat magától megy, te nézelődsz. Az 5-ös gombbal bármikor átveheted.' };
 
 export class Ui {
   private root: HTMLElement; private menu: HTMLElement | null = null; private toastEl: HTMLElement | null = null; private toastT = 0; private sheet: HTMLElement | null = null; private tipEl = el('div', 'tip'); private loadEl: HTMLElement | null = null;
-  onClose: () => void = () => {};
+  onClose: () => void = () => {}; /** a grafikai szint váltásához a megjelenítőt újra kell indítani */ onQuality: (p: Prefs) => void = () => {};
   constructor(root: HTMLElement) {
     this.root = root; this.tipEl.hidden = true; root.append(this.tipEl);
   }
@@ -44,6 +44,7 @@ export class Ui {
     seg<StartOptions['day']>('Menetrend', [['weekday', 'Hétköznap'], ['saturday', 'Szombat'], ['sunday', 'Vasárnap']], () => s.day, (v) => { s.day = v; });
     const tf = el('div', 'field'), row = el('div', 'row'), r = el('input'), out = el('output'); r.type = 'range'; r.min = '4.5'; r.max = '23.5'; r.step = '0.25'; r.value = String(s.timeOfDay / 3600); r.id = 'ido'; const l = el('label', '', 'Indulás ideje'); l.htmlFor = 'ido'; const ut = () => { s.timeOfDay = +r.value * 3600; out.textContent = hm(s.timeOfDay); }; r.oninput = ut; ut(); row.append(r, out); tf.append(l, row); opts.append(tf);
     seg<boolean>('Tanácsadó', [[true, 'Írja ki a teendőt'], [false, 'Nem kell']], () => q.coach, (v) => { q.coach = v; }); seg<boolean>('Megállóbemondás', [[true, 'Be'], [false, 'Ki']], () => q.voice, (v) => { q.voice = v; });
+    seg<Prefs['quality']>('Grafika', [['auto', 'Automatikus'], ['low', 'Alacsony'], ['medium', 'Közepes'], ['high', 'Magas']], () => q.quality, (v) => { const ch = v !== p.quality; q.quality = v; if (ch) this.onQuality({ ...q }); });
     { const f = el('div', 'field'), w = el('div', 'row'), i = el('input'), lb = el('label', '', 'Hangerő'); lb.htmlFor = 'hangero'; i.id = 'hangero'; i.type = 'range'; i.min = '0'; i.max = '1'; i.step = '0.05'; i.value = String(q.volume); i.oninput = () => { q.volume = +i.value; }; w.append(i); f.append(lb, w); opts.append(f); }
     const go = el('button', 'go', 'Indulás'); go.type = 'button'; go.onclick = () => { this.closeMenu(); start({ ...s, auto: q.drive === 'auto', wet: q.weather === 'rain' }, q); }; opts.append(go);
     const b = el('div', 'row'); if (running) { const c = el('button', 'ghost', 'Vissza a vezetéshez'); c.onclick = () => { this.closeMenu(); this.onClose(); }; b.append(c); } const he = el('button', 'ghost', 'Kezelés'), ab = el('button', 'ghost', 'Névjegy'); he.onclick = () => this.help(); ab.onclick = () => void this.about(); b.append(he, ab); opts.append(b);

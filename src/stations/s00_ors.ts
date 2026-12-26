@@ -393,7 +393,14 @@ function sidePlatform(t3: TrackPath, t2: TrackPath): { ring: XY[]; inner: XY[]; 
   return { ring, inner, outer, cx: cx / Math.max(1, ring.length), cy: cy / Math.max(1, ring.length) };
 }
 
+/** Burkolt előtér a peron feje előtt a villamos- és buszvégállomás felé. B: 8., 30. fotó; határa C. */
+function forecourt(i: StationInput): void {
+  const { b, chunk, world } = i, path = world.track.out, P = (s: number, d: number): V3 => { const [x, y] = atLat(path, s, d); return [x - chunk.ox, world.ground.heightAt(x, y) + 0.05 - chunk.oh, -(y - chunk.oy)]; };
+  b.use('st_asphalt', [0, 700], false).color(0.92); for (let s = -46; s < -2; s += 4) for (let d = -30; d < 4; d += 4) b.quadUp(P(s, d), P(s + 4, d), P(s + 4, d + 4), P(s, d + 4)); b.color(1);
+}
+
 function build(i: StationInput): void {
+  forecourt(i);
   const { world, b, chunk } = i;
   const t2 = world.track.out;
   const t1 = chainOf(world, 99016789);

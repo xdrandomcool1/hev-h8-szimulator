@@ -21,6 +21,8 @@ import { EASY_OWNED, EasyDriver, type EasyWorld } from './easy.ts';
 import { Hud } from './hud.ts';
 import { Service } from './service.ts';
 import { Announcer, Sound } from './sound.ts';
+import { aspectOf, nextSignal } from '../sim/signals.ts';
+import { signalSpots } from '../render/dyn/signals.ts';
 import { WEATHER, type WeatherKind } from '../render/weather.ts';
 
 export type CamMode = 'cab' | 'saloon' | 'outside' | 'free';
@@ -56,6 +58,13 @@ export class Game {
     if (e.type === 'depart') this.announce(this.sim.nextStation, true);
     if (e.type === 'finish') { this.coach.finish(); this.sound.chime(); if (this.prefs.voice) this.voice.say('Végállomás. Kérjük, minden utasunk szálljon le. Köszönjük, hogy velünk utazott.'); if (this.interactive) window.setTimeout(() => { if (this.service.finished) this.ui.results(this.service, this.data.stations, () => this.openMenu(false)); }, 6000); }
   }
+  /** a következő fényjelző a kijelzőnek; vörös túlhaladása pontlevonás */
+  signal: { text: string; aspect: 'red' | 'yellow' | 'green' } | null = null; private lastSig: { s: number; red: boolean } | null = null;
+  private watchSignals(): void {
+    const me = this.sim.player, n = nextSignal(signalSpots, me, this.data.net); if (this.lastSig && me.s > this.lastSig.s + 3) { if (this.lastSig.red && !this.sim.auto && me.speed > 0.5) { this.ui.toast('Megállj jelzőt haladtál meg!', 'error'); this.service.score -= 50; } this.lastSig = null; }
+    if (!n || n.dist > 900) { this.signal = null; return; } const a = aspectOf(n.spot, signalSpots, this.sim.traffic); if (n.dist > 4) this.lastSig = { s: n.spot.s, red: a === 'red' };
+    this.signal = { aspect: a, text: `${a === 'red' ? 'Megállj' : a === 'yellow' ? 'Lassan' : 'Szabad'}, ${Math.round(Math.max(0, n.dist))} m` };
+  }
   private announce(i: number, next: boolean): void { const n = this.data.stations[i].name, end = i === (this.opts.dir === 'out' ? this.data.stations.length - 1 : 0); this.sound.chime(); if (this.prefs.voice && !this.sound.muted) this.voice.say(next ? `A következő megálló: ${n}.${end ? ' Végállomás.' : ''}` : `${n} következik.${end ? ' Végállomás.' : ''}`); }
   private interactive = false;
 
@@ -64,7 +73,8 @@ export class Game {
     this.ui.loading('Pálya és jármű betöltése…');
     this.data = await loadMainData(); await Promise.all([loadTrainAssets(), loadCabAssets()]);
     this.timetable = await fetch(this.data.base + 'timetable.json').then((r) => r.json());
-    this.view = new WorldView(this.canvas, this.data.net, this.data.base, { pixelRatio: paramNum('dpr', Math.min(devicePixelRatio, 1.5)), chunkRadius: paramNum('radius', 3000), layers: param('layers') ? param('layers').split(',') : undefined });
+    this.view = new WorldView(this.canvas, this.data.net, this.data.base, { quality: this.prefs.quality === 'auto' ? 'high' : this.prefs.quality, pixelRatio: paramNum('dpr', Math.min(devicePixelRatio, 1.5)), chunkRadius: paramNum('radius', 3000), layers: param('layers') ? param('layers').split(',') : undefined });
+    this.view.adaptive = this.prefs.quality === 'auto' && !param('dpr') && !navigator.webdriver; this.ui.onQuality = (p) => { this.prefs = p; this.savePrefs(); location.reload(); };
     this.dyn = new DynamicSet(this.view.root, this.data);
     this.perf = new PerfPanel(this.view); this.onPerf = () => this.perf.toggle();
     const dir = param('dir', 'out') as TrackId;
@@ -91,7 +101,7 @@ export class Game {
     const easy = this.easyOn ? this.easy : null; this.advice = this.coach.advise(this.sim, this.world, easy, dt);
     for (let t = dt; t > 1e-6; t -= 1 / 60) { easy?.drive(this.sim, this.world); this.sim.step(Math.min(t, 1 / 60)); }
     for (const e of this.sim.drainEvents()) { this.onEvent(e); for (const f of this.listeners) f(e); }
-    this.service.tick(this.sim, dt); { const d = this.sim.distanceToStop, n = this.sim.nextStation; if (dt > 0 && d < 260 && d > 60 && this.sim.indicators.speedKmh > 8 && this.announced !== n) { this.announced = n; this.announce(n, false); } }
+    this.service.tick(this.sim, dt); if (dt > 0) this.watchSignals(); { const d = this.sim.distanceToStop, n = this.sim.nextStation; if (dt > 0 && d < 260 && d > 60 && this.sim.indicators.speedKmh > 8 && this.announced !== n) { this.announced = n; this.announce(n, false); } }
     this.train.update(this.sim.player, dt); this.cab.update(this.sim.indicators, dt); this.view.setTime(this.sim.time);
     const seen = new Set<string>();
     for (const p of this.sim.traffic) { seen.add(p.id); let v = this.others.get(p.id); if (!v) { v = new TrainView(this.data.net, p); this.others.set(p.id, v); this.view.root.add(v.root); } v.update(p, dt); }
@@ -102,7 +112,7 @@ export class Game {
     let near = 1e9; const eye = this.view.eye; for (const c of this.data.net.crossings) { if (c.kind !== 'road') continue; const q = Math.hypot(c.x - eye.x, -c.y - eye.z); if (q < near && q < 130 && this.sim.crossing(c.node).warning) near = q; }
     this.sound.tick(this.sim, dt, { outside: this.mode === 'outside' || this.mode === 'free', near, rain: WEATHER[this.view.weather].rain, run: !this.paused && !this.frozen });
     this.hud.root.hidden = !this.hudOn || this.ui.menuOpen; this.hud.root.classList.toggle('nocoach', !this.prefs.coach || this.sim.auto);
-    if (!this.hud.root.hidden) this.hud.update({ sim: this.sim, stations: this.data.stations, net: this.data.net, dir: this.opts.dir, advice: this.advice, easy, service: this.service }, performance.now());
+    if (!this.hud.root.hidden) this.hud.update({ sim: this.sim, stations: this.data.stations, net: this.data.net, dir: this.opts.dir, advice: this.advice, easy, service: this.service, signal: this.signal }, performance.now());
   }
 
   // --- kamera ---
