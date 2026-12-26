@@ -32,7 +32,7 @@ function drawPlatform(i: StationInput, path: TrackPath, s0: number, s1: number, 
     const Ao = local(ao.x, ao.y, chunk.ox, chunk.oy), Co = local(co.x, co.y, chunk.ox, chunk.oy);
     const ya1 = a.h - chunk.oh + PH, yc1 = c.h - chunk.oh + PH, ya0 = a.h - chunk.oh - 0.38, yc0 = c.h - chunk.oh - 0.38;
     b.use('st_asphalt', [0, 1e9], true).color(1);
-    if (side < 0) b.quad([Ai[0], ya1, Ai[1]], [Ao[0], ya1, Ao[1]], [Co[0], yc1, Co[1]], [Ci[0], yc1, Ci[1]]);
+    if (side < 0) b.quadUp([Ai[0], ya1, Ai[1]], [Ao[0], ya1, Ao[1]], [Co[0], yc1, Co[1]], [Ci[0], yc1, Ci[1]]);
     else b.quad([Ao[0], ya1, Ao[1]], [Ai[0], ya1, Ai[1]], [Ci[0], yc1, Ci[1]], [Co[0], yc1, Co[1]]);
     b.use('st_concrete', [0, 1e9], true).color(0.76);
     b.quad([Ao[0], ya0, Ao[1]], [Co[0], yc0, Co[1]], [Co[0], yc1, Co[1]], [Ao[0], ya1, Ao[1]]);
@@ -47,7 +47,7 @@ function drawPlatform(i: StationInput, path: TrackPath, s0: number, s1: number, 
       const A = local(a[0], a[1], chunk.ox, chunk.oy), C = local(c[0], c[1], chunk.ox, chunk.oy);
       const Ai = local(ai[0], ai[1], chunk.ox, chunk.oy), Ci = local(ci[0], ci[1], chunk.ox, chunk.oy);
       const yA = path.at(sA).h - chunk.oh + PH + 0.006, yB = path.at(sB).h - chunk.oh + PH + 0.006;
-      if (side > 0) b.quad([A[0], yA, A[1]], [C[0], yB, C[1]], [Ci[0], yB, Ci[1]], [Ai[0], yA, Ai[1]]);
+      if (side > 0) b.quadUp([A[0], yA, A[1]], [C[0], yB, C[1]], [Ci[0], yB, Ci[1]], [Ai[0], yA, Ai[1]]);
       else b.quad([C[0], yB, C[1]], [A[0], yA, A[1]], [Ai[0], yA, Ai[1]], [Ci[0], yB, Ci[1]]);
     }
   };

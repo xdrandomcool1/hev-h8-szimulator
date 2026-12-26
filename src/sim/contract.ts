@@ -76,7 +76,7 @@ export type LampId = 'ajto_nyitva_bal' | 'ajto_nyitva_jobb' | 'ajto_zarva' | 'le
 /** Esemény a hangoknak és a felületnek. */
 export type SimEvent = { type: 'contactor'; notch: number } | { type: 'door'; side: 'L' | 'R'; open: boolean } | { type: 'arrive' | 'depart'; station: number } | { type: 'horn' | 'bell'; on: boolean } | { type: 'message'; text: string; level: 'info' | 'warn' | 'error' } | { type: 'emergency' } | { type: 'finish' };
 
-export interface StartOptions { dir: TrackId; station: number; units: 1 | 2; livery: 'dark' | 'turquoise'; /** nap kezdetétől másodperc */ timeOfDay: number; day: 'weekday' | 'saturday' | 'sunday'; auto: boolean }
+export interface StartOptions { dir: TrackId; station: number; units: 1 | 2; livery: 'dark' | 'turquoise'; /** nap kezdetétől másodperc */ timeOfDay: number; day: 'weekday' | 'saturday' | 'sunday'; auto: boolean; /** nedves sín: kisebb tapadás */ wet?: boolean }
 
 /** A szimuláció, ahogy a többiek látják. Fix lépésközű, three-tól független; Node-ban is fut. */
 export interface Simulation {

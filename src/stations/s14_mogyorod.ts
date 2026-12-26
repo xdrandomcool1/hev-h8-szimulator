@@ -1,4 +1,5 @@
 // Megálló 14: Mogyoród. Íves oldalperonok, felvételi épület. A peronél ≥ 1,58 m a vágánytengelytől.
+import { Matrix4 } from 'three';
 import type { TrackPath } from '../core/track.ts';
 import type { V2 } from '../core/mesh.ts';
 import type { WorldContext } from '../world/context.ts';
@@ -74,10 +75,9 @@ function bollards(b: StationInput['b'], pts: XY[], h: number, ox: number, oy: nu
     b.cyl([lx, h, lz], [lx, h + 0.85, lz], 0.045, 0.04, 7);
   }
 }
+/** közös, éjjel világító peronlámpa; a karja a vágány felé néz */
 function lamp(b: StationInput['b'], path: TrackPath, s: number, lat: number, ox: number, oy: number, oh: number): void {
-  const [x, y] = atLat(path, s, lat), h = deckH(path, s, oh), [lx, lz] = loc(x, y, ox, oy);
-  b.use('metal', [0, 300], true).hex(0x8a9094).cyl([lx, h, lz], [lx, h + 4.5, lz], 0.055, 0.04, 7);
-  b.box(lx, h + 4.42, lz, 0.55, 0.08, 0.18);
+  b.with(path.frame(s, lat, DECK, ox, oy, oh).multiply(new Matrix4().makeRotationY(lat >= 0 ? Math.PI / 2 : -Math.PI / 2)), () => { b.inst('st_lamp', undefined, [0, 500]); });
 }
 function bench(b: StationInput['b'], path: TrackPath, s: number, lat: number, ox: number, oy: number, oh: number): void {
   b.with(path.frame(s, lat, DECK, ox, oy, oh), () => {

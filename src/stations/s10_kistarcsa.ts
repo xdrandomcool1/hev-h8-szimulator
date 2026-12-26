@@ -45,7 +45,7 @@ function platWidth(i: StationInput, path: TrackPath, s: number, side: number, wa
   return 2.15;
 }
 
-interface Plat { path: TrackPath; s0: number; s1: number; side: number; width: number }
+interface Plat { path: TrackPath; s0: number; s1: number; side: number; width: number; /** a két vágány között fekszik */ island: boolean }
 
 function platformsOf(i: StationInput, width: number): Plat[] {
   const out: Plat[] = [];
@@ -54,9 +54,10 @@ function platformsOf(i: StationInput, width: number): Plat[] {
     const hits: { path: TrackPath; s: number }[] = [];
     for (const [x, y] of densify(ptsOf(p.poly))) { const n = nearest(i, x, y); if (n) hits.push(n); }
     if (hits.length < 2) continue;
-    const path = hits[0].path, side = outerSide(i, path, hits[0].s);
+    // B (2023-09-29 fotók): a befelé peron keskeny sáv a két vágány között; az OSM-vonal is oda esik
+    const path = hits[0].path, other = path === i.world.track.out ? i.world.track.in : i.world.track.out, pm = p.poly, q = path.project(pm[0], pm[1], 20), r = other.project(pm[0], pm[1], 20), island = !!q && !!r && q.dist + r.dist < 6.2, side = island ? Math.sign(q!.d) : outerSide(i, path, hits[0].s);
     let s0 = hits[0].s, s1 = hits[0].s; for (const h of hits) { s0 = Math.min(s0, h.s); s1 = Math.max(s1, h.s); }
-    out.push({ path, s0, s1, side, width: platWidth(i, path, (s0 + s1) / 2, side, width) });
+    out.push({ path, s0, s1, side, width: platWidth(i, path, (s0 + s1) / 2, side, width), island });
   }
   return out;
 }
@@ -64,7 +65,7 @@ function platformsOf(i: StationInput, width: number): Plat[] {
 function furnish(i: StationInput, plat: Plat): void {
   const inner = plat.side * EDGE_CLEAR, outer = plat.side * (EDGE_CLEAR + plat.width);
   kitPlatformStrip(i, { path: plat.path, s0: plat.s0, s1: plat.s1, latInner: inner, latOuter: outer, surface: 'asphalt' });
-  kitRailing(i, { path: plat.path, s0: plat.s0, s1: plat.s1, lateral: plat.side * (EDGE_CLEAR + plat.width - 0.08), kind: 'green', up: PLATFORM_H });
+  if (!plat.island) kitRailing(i, { path: plat.path, s0: plat.s0, s1: plat.s1, lateral: plat.side * (EDGE_CLEAR + plat.width - 0.08), kind: 'green', up: PLATFORM_H });
   const mid = (plat.s0 + plat.s1) / 2, lat = plat.side * (EDGE_CLEAR + plat.width - 0.55);
   kitNameSign(i, { path: plat.path, s: mid, lateral: lat });
   kitTimetable(i, { path: plat.path, s: mid + 3.5, lateral: lat });

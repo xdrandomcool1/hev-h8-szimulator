@@ -88,6 +88,8 @@ export class MeshBuilder {
     }
     return this;
   }
+  /** Négyszög, amely biztosan felfelé néz, bármilyen körüljárással adják meg. */
+  quadUp(a: V3, b: V3, c: V3, d: V3): this { return (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) >= 0 ? this.quad(a, b, c, d) : this.quad(d, c, b, a); }
   /** Cső pontsoron át (korlát, vezeték, kar). */
   tube(pts: V3[], r: number, seg = 8, caps = true): this { return this.sweep(Array.from({ length: seg }, (_, i): V2 => [Math.cos((i / seg) * 2 * Math.PI) * r, Math.sin((i / seg) * 2 * Math.PI) * r]), pts, { closed: true, smooth: true, caps }); }
   /** 2D-profil (x jobbra, y fel; óramutatóval ellentétes, a haladás felől NÉZVE hátulról) végighúzása pontsoron. */

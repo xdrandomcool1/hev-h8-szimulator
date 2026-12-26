@@ -31,7 +31,7 @@ export function props(inp: LayerInput): void {
       for (const v of rows) for (let u = -o.a + gap / 2; u < o.a - 1; u += gap) { const z = r(), c = r(), x = o.cx + o.ux * u - o.uy * v, y = o.cy + o.uy * u + o.ux * v; if (z > 0.62 || !own(x, y) || !inside(x, y, w.p) || e.dBuilding(x, y) < 2.4 || e.dTrack(x, y) < 4.5) continue; car(x, y, Math.atan2(o.uy, o.ux) + (par ? 0 : Math.PI / 2) + (r() < 0.5 ? Math.PI : 0), c); }
     }
   }
-  function car(x: number, y: number, a: number, c: number): void { place(c < 0.72 ? 'env_car' : 'env_van', x, y, Math.max(e.surf(x, y), e.roads.base(x, y) - 0.1) + 0.07, a - Math.PI / 2, [0, 420], PAINT[Math.floor(c * 997) % PAINT.length]); }
+  function car(x: number, y: number, a: number, c: number): void { place(`env_car_${c < 0.3 ? 'hatch' : c < 0.52 ? 'sedan' : c < 0.72 ? 'wagon' : c < 0.92 ? 'suv' : 'van'}`, x, y, Math.max(e.surf(x, y), e.roads.base(x, y) - 0.1) + 0.07, a - Math.PI / 2, [0, 420], PAINT[Math.floor(c * 997) % PAINT.length]); }
   for (const n of world.osm.in(F.nodes, x0, y0, x1, y1)) {
     const t = n.t, g = e.surf(n.x, n.y); if (e.dTrack(n.x, n.y, 10, true) < 2.6) continue; const face = (hash(n.i) % 628) / 100;
     if (t.highway === 'street_lamp') place('env_lamp', n.x, n.y, g, face, [0, 800]); else if (t.power === 'pole' || t.man_made === 'utility_pole') place('env_pole', n.x, n.y, g, face, [0, 600]); else if (t.power === 'tower') place('env_tower', n.x, n.y, g, face, [0, 1e9]);

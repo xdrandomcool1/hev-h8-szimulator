@@ -1,6 +1,7 @@
 // Megálló 15: Szentjakab. OSM-peronok + a 2023-as Commons-fotókon látható elemek.
 // Az ADATLAP szerint „nincs használható fotó”; a photos_index a képeket a 30_line_general csoportba tette.
 // Ami a fotón nem olvasható, C. Részleteket nem állítok tényként.
+import { Matrix4 } from 'three';
 import type { TrackPath } from '../core/track.ts';
 import type { V2 } from '../core/mesh.ts';
 import type { WorldContext } from '../world/context.ts';
@@ -56,10 +57,9 @@ function strip(world: WorldContext, path: TrackPath, s0: number, s1: number, sid
 }
 function deckH(path: TrackPath, s: number, oh: number): number { return path.at(s).h - oh + DECK; }
 
+/** közös, éjjel világító peronlámpa; a karja a vágány felé néz */
 function lamp(b: StationInput['b'], path: TrackPath, s: number, lat: number, ox: number, oy: number, oh: number): void {
-  const [x, y] = atLat(path, s, lat), h = deckH(path, s, oh), [lx, lz] = loc(x, y, ox, oy);
-  b.use('metal', [0, 260], true).hex(0x9aa0a4).cyl([lx, h, lz], [lx, h + 4.3, lz], 0.05, 0.038, 7);
-  b.box(lx, h + 4.22, lz, 0.5, 0.07, 0.16);
+  b.with(path.frame(s, lat, DECK, ox, oy, oh).multiply(new Matrix4().makeRotationY(lat >= 0 ? Math.PI / 2 : -Math.PI / 2)), () => { b.inst('st_lamp', undefined, [0, 500]); });
 }
 function bench(b: StationInput['b'], path: TrackPath, s: number, lat: number, ox: number, oy: number, oh: number): void {
   b.with(path.frame(s, lat, DECK, ox, oy, oh), () => {

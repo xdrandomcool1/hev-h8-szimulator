@@ -66,6 +66,12 @@ export function createSimulation(w: SimWorld, o: StartOptions): Simulation {
   if (next < 0 || next >= w.stations.length) next = o.station;
   const auto: AutoState = createAuto(o.station, next);
   let doorL = 0, doorR = 0, panto = 1;
+  /** nyitva reteszelt ajtóoldal: a nyitógomb elengedése után is nyitva marad, az ajtózárás vagy az elindulás oldja */
+  let openL = false, openR = false;
+  /** kézi vezetésnél: a következő megállóban már nyílt ajtó, záráskor lép tovább */
+  let served = false, latched = false;
+  /** az azonos vágányon mögöttünk haladók, hogy késés esetén se érjenek utol */
+  const behind = new Map<string, boolean>();
   let slip = false, slipT = 0;
   let prevHorn = 0, prevBell = 0, prevEmerg = false;
   let finished = false;
@@ -82,6 +88,15 @@ export function createSimulation(w: SimWorld, o: StartOptions): Simulation {
 
   function refreshTraffic(): void {
     traffic = activeTraffic(w.net, w.stations, trips, time, skipTrip);
+    // aki mögöttünk indult, mögöttünk is marad: a követési távolságnál közelebb nem jöhet
+    const back = traffic.filter((tr) => {
+      if (tr.track !== pose.track) return false;
+      if (!behind.has(tr.id)) behind.set(tr.id, tr.s <= pose.s + 1);
+      return behind.get(tr.id)!;
+    }).sort((a, b) => b.s - a.s);
+    let wall = pose.s - consist.length - 160;
+    for (const tr of back) { if (tr.s > wall) { tr.s = wall; tr.speed = Math.min(tr.speed, Math.max(0, pose.speed)); } wall = tr.s - 220; }
+    traffic = traffic.filter((tr) => tr.s >= 0);
     for (const tr of traffic) {
       const st = atStation(w.net.path(tr.track), tr.s, w.stations);
       if (st >= 0 && tr.speed < 0.4) {
@@ -114,7 +129,15 @@ export function createSimulation(w: SimWorld, o: StartOptions): Simulation {
       return path.data.stops[next] - pose.s;
     },
     get auto() { return autoOn; },
-    set auto(v: boolean) { autoOn = v; },
+    set auto(v: boolean) {
+      if (v === autoOn) return; autoOn = v;
+      if (v) { // az automata onnan folytatja, ahol a vonat épp tart
+        const here = atStation(path, pose.s, w.stations), still = Math.abs(pose.speed) < 0.5; auto.next = next;
+        if (served) { auto.here = next; auto.next = next === lastIndex ? next : next + order; next = auto.next; served = false; auto.phase = 'dwell'; auto.dwell = 6; }
+        else if (still && here >= 0 && here !== next) { auto.here = here; auto.phase = 'close'; auto.dwell = 0; }
+        else auto.phase = 'drive';
+      } else { controls.set('ajto_zar', 0); controls.set('ajto_bal', 0); controls.set('ajto_jobb', 0); controls.set('csengo', 0); controls.set('menetgomb', 0); }
+    },
     step(dt: number) {
       dt = clamp(dt, 0, 0.1);
       time += dt;
@@ -126,17 +149,8 @@ export function createSimulation(w: SimWorld, o: StartOptions): Simulation {
         if (r.finished && !finished) { finished = true; emit({ type: 'finish' }); next = auto.here; }
       } else if (!autoOn) {
         // kézi: next a következő megálló a pozíció alapján
-        if (order > 0) {
-          while (next < w.stations.length - 1 && pose.s > path.data.stops[next] + 8) next++;
-          if (pose.s > path.data.stops[w.stations.length - 1] - 3 && Math.abs(pose.speed) < 0.4 && !finished) {
-            finished = true; emit({ type: 'finish' });
-          }
-        } else {
-          while (next > 0 && pose.s > path.data.stops[next] + 8) next--;
-          if (pose.s > path.data.stops[0] - 3 && Math.abs(pose.speed) < 0.4 && pose.s > path.data.stops[1] && !finished) {
-            finished = true; emit({ type: 'finish' });
-          }
-        }
+        // aki megállás nélkül túlhalad egy megállón, annak a következő lesz a cél
+        while (next !== lastIndex && !served && pose.s > path.data.stops[next] + 45) { emit({ type: 'message', text: `Megállás nélkül áthaladtál: ${w.stations[next].name}`, level: 'warn' }); next += order; }
       }
 
       // áramszedő mozgás
@@ -150,21 +164,26 @@ export function createSimulation(w: SimWorld, o: StartOptions): Simulation {
       const stHere = atStation(path, pose.s, w.stations);
       const stopped = Math.abs(pose.speed) < 0.35;
       const wantL = controls.get('ajto_bal') === 1, wantR = controls.get('ajto_jobb') === 1, wantClose = controls.get('ajto_zar') === 1;
-      if (wantClose || !stopped) {
-        doorL = Math.max(0, doorL - dt / 2.2);
-        doorR = Math.max(0, doorR - dt / 2.2);
-      } else if (stHere >= 0 && nearStop(pose.s, path.data.stops[stHere])) {
+      const canOpen = stopped && stHere >= 0 && nearStop(pose.s, path.data.stops[stHere]);
+      if (wantClose || !canOpen) { openL = openR = false; }
+      else {
         const side = platformSide(w.stations[stHere], o.dir);
-        if (wantL && side === 'left') doorL = Math.min(1, doorL + dt / 2.0);
-        else if (!wantL) doorL = Math.max(0, doorL - dt / 2.2);
-        if (wantR && side === 'right') doorR = Math.min(1, doorR + dt / 2.0);
-        else if (!wantR) doorR = Math.max(0, doorR - dt / 2.2);
+        if (wantL && side === 'left') openL = true;
+        if (wantR && side === 'right') openR = true;
         if ((wantL && side !== 'left') || (wantR && side !== 'right')) {
           if (!simMsgWrong) { emit({ type: 'message', text: 'A peron a másik oldalon van.', level: 'warn' }); simMsgWrong = true; }
         } else simMsgWrong = false;
-      } else {
-        doorL = Math.max(0, doorL - dt / 2.2);
-        doorR = Math.max(0, doorR - dt / 2.2);
+      }
+      const wasShut = doorsClosed(), wasOpen = latched; latched = openL || openR;
+      if (wasOpen && !latched) emit({ type: 'door', side: doorL > doorR ? 'L' : 'R', open: false });
+      doorL = openL ? Math.min(1, doorL + dt / 2.0) : Math.max(0, doorL - dt / 2.2);
+      doorR = openR ? Math.min(1, doorR + dt / 2.0) : Math.max(0, doorR - dt / 2.2);
+      if (wasShut && !doorsClosed()) emit({ type: 'door', side: openL ? 'L' : 'R', open: true });
+      if (!autoOn && !finished) {
+        if (!served && stHere === next && Math.max(doorL, doorR) > 0.5) {
+          served = true; emit({ type: 'arrive', station: next });
+          if (next === lastIndex) { finished = true; emit({ type: 'finish' }); }
+        } else if (served && doorsClosed()) { served = false; auto.here = next; next += order; auto.next = next; auto.phase = 'close'; auto.dwell = 0; emit({ type: 'depart', station: auto.here }); }
       }
 
       const airOk = air.main > 5.2 && air.pipe > 4.6;
@@ -183,7 +202,7 @@ export function createSimulation(w: SimWorld, o: StartOptions): Simulation {
         Ftrac = tractForceN(consist, drive.notch, pose.speed, U, drive.reverse);
       }
       const sand = controls.get('homokolo') === 1;
-      const mu = adhesionMu(sand, slip);
+      const mu = adhesionMu(sand, slip) * (o.wet ? 0.72 : 1);
       const Fadh = mu * consist.driven * 9.81;
       if (Ftrac > Fadh) { slip = true; slipT = 0.4; Ftrac = Fadh * 0.55; }
       slipT -= dt; if (slipT <= 0) slip = false;

@@ -88,8 +88,9 @@ replace('tonemapping_pars_fragment', /vec3 CustomToneMapping\(\s*vec3 color\s*\)
 vec3 CustomToneMapping( vec3 color ) {
 	color = AgXToneMapping( color );
 	float l = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
-	color = max( mix( vec3( l ), color, 1.22 ), vec3( 0.0 ) );
-	return pow( color, vec3( 1.12 ) ) * 1.045;
+	color = max( mix( vec3( l ), color, 1.36 ), vec3( 0.0 ) );
+	color = pow( color, vec3( 1.2 ) ) * 1.09;
+	return color * vec3( 1.012, 1.0, 0.985 ); // leheletnyi melegítés: a fotók fehéregyensúlya
 }`);
 
 // --- lépcsőzetes napárnyék ------------------------------------------------------------------------------------------------------------
@@ -171,8 +172,15 @@ uniform float hevLit;
     C.lights_fragment_begin = wrap(wrap(C.lights_fragment_begin, '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )'), '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )');
   }
 }
+// Eső után: a felfelé néző felületek sötétebbek és tükrözőbbek, foltokban. A fülke saját anyagot használ, azt nem érinti.
+C.lights_physical_pars_fragment = 'uniform float hevWet;\n' + C.lights_physical_pars_fragment;
+C.lights_physical_fragment = /* glsl */ `if ( hevWet > 0.01 ) {
+	float hevUp = smoothstep( 0.35, 0.9, dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
+	diffuseColor.rgb *= 1.0 - hevWet * mix( 0.16, 0.42, hevUp ); roughnessFactor = mix( roughnessFactor, max( 0.09, roughnessFactor * 0.3 ), hevWet * hevUp );
+}
+` + C.lights_physical_fragment;
 // A pára és az éjszaka uniformja minden beépített anyagban. A Float32Array-t a three hivatkozásként másolja, ezért elég egy helyen írni.
 for (const k of Object.keys(ShaderLib)) {
   const u = (ShaderLib as unknown as Record<string, { uniforms: Record<string, unknown> }>)[k].uniforms;
-  u.hevAtm = { value: ATM }; u.hevLit = HEV.hevNight;
+  u.hevAtm = { value: ATM }; u.hevLit = HEV.hevNight; u.hevWet = HEV.hevWet;
 }

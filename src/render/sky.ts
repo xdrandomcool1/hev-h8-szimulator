@@ -41,6 +41,8 @@ vec3 skyColor(vec3 d, bool disc) {
 		}
 	}
 	#endif
+	// zárt felhőzet: az egész ég egyenletes szürke, a nap körül kicsit világosabb
+	if (uCloud.z > 0.0) { float gr = 0.62 + 0.38 * up; vec3 ov = (uSkyE * 0.34 + uSunE * 0.055) * gr * (1.0 + 0.35 * pow(max(mu, 0.0), 3.0)); ov = mix(vec3(dot(ov, vec3(0.2126, 0.7152, 0.0722))), ov, 0.35) * (0.9 + 0.2 * texture(hevNoise, d.xz / (max(d.y, 0.0) + 0.25) * 0.09 + hevTime * 0.0006).r); col = mix(col, ov, min(1.0, uCloud.z * 2.0) * smoothstep(-0.02, 0.03, d.y)); }
 	col *= uGain;
 	// éjszaka: a lakott terület derengése a horizonton, nyugat (Budapest) felé erősebb; csillagok
 	vec3 glow = vec3(0.034, 0.027, 0.022) * exp(-up * 7.0) * (0.45 + 0.55 * smoothstep(-0.2, 1.0, -d.x)) + vec3(0.0035, 0.0048, 0.0085);
@@ -62,7 +64,7 @@ const smooth = (a: number, b: number, v: number): number => { const t = Math.max
 export interface SkyDate { y: number; m: number; d: number }
 export class SkySystem {
   readonly sunDir = new Vector3(0.4, 0.8, 0.4); /** az árnyékot vető fény: nappal a Nap, éjjel a Hold */ readonly lightDir = new Vector3(0.4, 0.8, 0.4); readonly lightColor = new Color(1, 1, 1); lightIntensity = 0; exposure = 1; night = 0; elevation = 1;
-  readonly mesh: Mesh; date: SkyDate = { y: 2026, m: 5, d: 20 }; haze = 4; envMs = 0; lutMs = 0; private lastSun = 99; private envSun = 99; private busy = false; private want: { sun: number; haze: number } | null = null; private has = false;
+  readonly mesh: Mesh; date: SkyDate = { y: 2026, m: 5, d: 20 }; haze = 4; /** a közvetlen napfény aránya (felhőzet) */ sunCut = 1; /** szórt fény szorzója felhős időben */ envMul = 1; /** a pára sűrűsége a derült időhöz képest */ fogMul = 1; envMs = 0; lutMs = 0; private lastSun = 99; private envSun = 99; private busy = false; private want: { sun: number; haze: number } | null = null; private has = false;
   private lut: DataTexture; private w: Worker | null = null; private r: WebGLRenderer; private scene: Scene; private env: ReturnType<PMREMGenerator["fromEquirectangular"]> | null = null; private eq: WebGLRenderTarget; private pm: PMREMGenerator; private eqMesh: Mesh; private cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1); private envDirty = false; private res: SkyResult | null = null; private eqScene: Mesh;
   private u = { tLut: { value: null as DataTexture | null }, uSun: { value: new Vector3() }, uSunE: { value: new Vector3() }, uSkyE: { value: new Vector3() }, uGain: { value: 1 }, uNight: { value: 0 }, uCloud: { value: new Vector4(0.62, 0.8, 0, 0) }, uEye: { value: new Vector3() }, uGround: { value: new Vector3() } };
   constructor(r: WebGLRenderer, scene: Scene, clouds: boolean) {
@@ -83,7 +85,7 @@ void main() { float a = (vUv2.x - 0.5) * 2.0 * PI_, b = (vUv2.y - 0.5) * PI_; ve
     for (const m of [this.mesh, this.eqMesh]) (m.material as ShaderMaterial).uniforms.uGround = this.u.uGround;
   }
   /** cover: gomolyfelhő 0 (derült) … 1 (borult); cirrus 0..1 */
-  setClouds(cover: number, cirrus: number): void { this.u.uCloud.value.set(0.86 - cover * 0.5, cirrus, 0, 0); this.envDirty = true; }
+  setClouds(cover: number, cirrus: number): void { this.u.uCloud.value.set(0.86 - cover * 0.5, cirrus, Math.max(0, cover - 1), 0); this.envDirty = true; }
   /** seconds: helyi (budapesti) idő éjféltől */
   setTime(seconds: number): void {
     const p = sunPosition(budapestEpoch(this.date.y, this.date.m, this.date.d, seconds)); this.elevation = p.elevation; const d = dirOf(p.elevation, p.azimuth), D = 180 / Math.PI, el = p.elevation * D;
@@ -100,21 +102,21 @@ void main() { float a = (vUv2.x - 0.5) * 2.0 * PI_, b = (vUv2.y - 0.5) * PI_; ve
   }
   private take(r: SkyResult): void { const o = this.lut.image.data as unknown as Uint16Array; for (let i = 0; i < r.lut.length; i++) o[i] = DataUtils.toHalfFloat(Math.min(6e4, r.lut[i])); this.lut.needsUpdate = true; this.res = r; this.has = true; this.apply(); if (Math.abs(this.lastSun - this.envSun) > (Math.abs(this.lastSun) < 12 ? 0.5 : 2.5)) this.envDirty = true; }
   private apply(): void {
-    const r = this.res!, el = (this.elevation * 180) / Math.PI, dir = Math.max(0, Math.sin(this.elevation)), E = lum(r.sunE) * dir * 0.8 + lum(r.skyE) * 1.3;
+    const r = this.res!, el = (this.elevation * 180) / Math.PI, dir = Math.max(0, Math.sin(this.elevation)), E = lum(r.sunE) * dir * 0.8 * (0.3 + 0.7 * this.sunCut) + lum(r.skyE) * 1.3;
     // expozíció: a szem/kamera alkalmazkodása; 3,4 fölött inkább a fényeket emeljük, hogy a világító felületek ne égjenek ki
-    const want = 1.3 * (3.4 / (E + 0.0009)) ** 0.62, cap = Math.min(want, 3.0), gain = Math.min(30, (want / cap) ** 0.85); this.exposure = cap; this.u.uGain.value = gain; this.u.uNight.value = this.night;
+    const want = 1.62 * (3.4 / (E + 0.0009)) ** 0.62, cap = Math.min(want, 3.0), gain = Math.min(30, (want / cap) ** 0.85); this.exposure = cap; this.u.uGain.value = gain; this.u.uNight.value = this.night;
     this.u.uSunE.value.set(...r.sunE); this.u.uSkyE.value.set(...r.skyE);
-    const s = el > -2.5 ? smooth(-1.2, 0.6, el) : 0, m = Math.max(...r.sunE, 1e-6); if (s > 0) { this.lightColor.setRGB(r.sunE[0] / m, r.sunE[1] / m, r.sunE[2] / m); this.lightIntensity = m * s * gain; } else { this.lightColor.setRGB(0.62, 0.76, 1); this.lightIntensity = 0.05 * smooth(-3.5, -9, el); }
+    const s = el > -2.5 ? smooth(-1.2, 0.6, el) : 0, m = Math.max(...r.sunE, 1e-6); if (s > 0) { this.lightColor.setRGB(r.sunE[0] / m, r.sunE[1] / m, r.sunE[2] / m); this.lightIntensity = m * s * gain * this.sunCut; } else { this.lightColor.setRGB(0.62, 0.76, 1); this.lightIntensity = 0.05 * smooth(-3.5, -9, el); }
     const g = this.u.uGround.value; for (const [i, a] of [0.13, 0.13, 0.085].entries()) g.setComponent(i, (a / Math.PI) * (r.sunE[i] * dir * 0.8 + r.skyE[i]) * gain + 0.006 * this.night);
     // pára: 24 km körüli látótávolság 550 nm-en, a kék jobban szóródik; színe a horizonté
-    const n = this.night; ATM[0] = 1.18e-4; ATM[1] = 1.5e-4; ATM[2] = 2.05e-4; ATM[3] = 1; for (let k = 0; k < 4; k++) for (let q = 0; q < 3; q++) ATM[4 + k * 4 + q] = r.horizon[k][q] * gain * (k === 3 ? 0.8 : 1) + (k === 0 ? [0.024, 0.021, 0.02][q] * n : 0);
+    const n = this.night; const fm = this.fogMul; ATM[0] = 1.18e-4 * fm; ATM[1] = 1.5e-4 * (1 + (fm - 1) * 0.8); ATM[2] = 2.05e-4 * (1 + (fm - 1) * 0.6); ATM[3] = 1; for (let k = 0; k < 4; k++) for (let q = 0; q < 3; q++) ATM[4 + k * 4 + q] = r.horizon[k][q] * gain * (k === 3 ? 0.8 : 1) + (k === 0 ? [0.024, 0.021, 0.02][q] * n : 0);
     const l = Math.hypot(this.sunDir.x, this.sunDir.z) || 1; ATM[20] = this.sunDir.x / l; ATM[22] = this.sunDir.z / l; ATM[23] = 1100; HEV.hevNight.value = this.night; HEV.hevSun.value.copy(this.sunDir);
   }
   get ready(): boolean { return this.has && !this.busy && !this.envDirty; }
   /** képkockánként; true, ha most készült új környezeti térkép */
   update(eye: Vector3): boolean {
     this.u.uEye.value.copy(eye); if (!this.envDirty || !this.has) return false; this.envDirty = false; this.envSun = this.lastSun; const t = performance.now(), r = this.r, old = r.getRenderTarget(), tm = r.toneMapping, sh = r.shadowMap.enabled; r.shadowMap.enabled = false;
-    r.setRenderTarget(this.eq); r.render(this.eqScene, this.cam); this.env = this.pm.fromEquirectangular(this.eq.texture, this.env); this.scene.environment = this.env.texture; /* a felhők szórt fénye */ this.scene.environmentIntensity = 1.35; r.setRenderTarget(old); r.toneMapping = tm; r.shadowMap.enabled = sh; this.envMs = performance.now() - t; return true;
+    r.setRenderTarget(this.eq); r.render(this.eqScene, this.cam); this.env = this.pm.fromEquirectangular(this.eq.texture, this.env); this.scene.environment = this.env.texture; /* a felhők szórt fénye */ this.scene.environmentIntensity = 1.35 * this.envMul; r.setRenderTarget(old); r.toneMapping = tm; r.shadowMap.enabled = sh; this.envMs = performance.now() - t; return true;
   }
 }
 

@@ -83,7 +83,7 @@ function drawStrip(i: StationInput, gaps: Gap[]): void {
     const Ci = local(c.ix, c.iy, chunk.ox, chunk.oy), Co = local(c.ox, c.oy, chunk.ox, chunk.oy);
     const ya0 = a.h - chunk.oh - 0.42, ya1 = a.h - chunk.oh + PH, yc0 = c.h - chunk.oh - 0.42, yc1 = c.h - chunk.oh + PH;
     b.use('st_asphalt', [0, 1e9], true).color(1);
-    b.quad([Ai[0], ya1, Ai[1]], [Ci[0], yc1, Ci[1]], [Co[0], yc1, Co[1]], [Ao[0], ya1, Ao[1]]);
+    b.quadUp([Ai[0], ya1, Ai[1]], [Ci[0], yc1, Ci[1]], [Co[0], yc1, Co[1]], [Ao[0], ya1, Ao[1]]);
     b.use('st_concrete', [0, 1e9], true).color(0.78);
     b.quad([Ao[0], ya0, Ao[1]], [Co[0], yc0, Co[1]], [Co[0], yc1, Co[1]], [Ao[0], ya1, Ao[1]]);
     b.quad([Ci[0], yc0, Ci[1]], [Ai[0], ya0, Ai[1]], [Ai[0], ya1, Ai[1]], [Ci[0], yc1, Ci[1]]);
@@ -96,7 +96,7 @@ function drawStrip(i: StationInput, gaps: Gap[]): void {
       const A = local(...mix(a, t0), chunk.ox, chunk.oy), B = local(...mix(c, t0), chunk.ox, chunk.oy);
       const C = local(...mix(c, t1), chunk.ox, chunk.oy), D = local(...mix(a, t1), chunk.ox, chunk.oy);
       const yA = a.h - chunk.oh + PH + 0.006, yC = c.h - chunk.oh + PH + 0.006;
-      b.quad([A[0], yA, A[1]], [B[0], yC, B[1]], [C[0], yC, C[1]], [D[0], yA, D[1]]);
+      b.quadUp([A[0], yA, A[1]], [B[0], yC, B[1]], [C[0], yC, C[1]], [D[0], yA, D[1]]);
     }
   };
   edge(0.01, 0.08, 0xe8e4d8);

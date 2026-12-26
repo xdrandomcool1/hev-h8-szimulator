@@ -5,7 +5,7 @@ import type { StationData } from '../core/types.ts';
 import type { Ground } from '../world/ground.ts';
 import type { Simulation } from '../sim/contract.ts';
 
-export interface DynWorld { net: TrackNetwork; stations: StationData[]; ground: Ground }
+export interface DynWorld { net: TrackNetwork; stations: StationData[]; ground: Ground; /** a kamera helye, three világkoordináta; a DynamicSet frissíti */ eye?: Vector3 }
 export interface DynamicDef {
   id: string; /** világkoordináta; az objektum origója ide kerül */ x: number; y: number; h: number; /** three Y-forgatás */ rotY?: number;
   /** ekkora kameratávolságon belül létezik */ radius: number;
@@ -18,7 +18,7 @@ export class DynamicSet {
   private defs: DynamicDef[] = []; private live = new Map<string, Object3D>(); private root: Group; private w: DynWorld; private t = 0;
   constructor(root: Group, w: DynWorld) { this.root = root; this.w = w; for (const f of sources) try { this.defs.push(...f(w)); } catch (e) { console.error('dinamikus elemek:', e); } }
   update(eye: Vector3, dt: number, sim: Simulation): void {
-    this.t += dt; let built = 0;
+    this.t += dt; this.w.eye = eye; let built = 0;
     for (const d of this.defs) {
       const dist = Math.hypot(d.x - eye.x, d.h - eye.y, -d.y - eye.z); let o = this.live.get(d.id);
       if (dist > d.radius * 1.15) { if (o) { o.removeFromParent(); d.dispose?.(o); this.live.delete(d.id); } continue; }

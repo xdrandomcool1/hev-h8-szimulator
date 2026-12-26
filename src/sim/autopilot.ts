@@ -18,7 +18,7 @@ export function createAuto(here: number, next: number): AutoState {
   return { phase: 'setup', dwell: 0, here, next, setupT: 0 };
 }
 
-function lookLimit(path: TrackPath, s: number): number {
+export function lookLimit(path: TrackPath, s: number): number {
   let cap = Math.min(path.speedAt(s) - 1.6, 58.2);
   for (let q = 8; q <= 620; q += 8) {
     const lim = Math.min(path.speedAt(Math.min(path.length, s + q)) - 1.6, 58.2);

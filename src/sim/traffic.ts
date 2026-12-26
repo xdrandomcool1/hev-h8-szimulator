@@ -45,29 +45,34 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * Math.max(0, Math.min(1, t));
 }
 
+interface Prep { usable: TripStop[]; at: number[]; t0: number; t1: number }
+const prepared = new WeakMap<Trip, Prep>();
+/** A járat használható megállói és helyük a vágányon; járatonként egyszer számolva. */
+function prep(net: TrackNetwork, stations: StationData[], trip: Trip): Prep {
+  let p = prepared.get(trip); if (p) return p;
+  const usable = trip.route === 'H8' || trip.route === 'H9' ? trip.stops.filter((s) => stationIndex(stations, s.name) >= 0) : [];
+  p = { usable, at: usable.map((s) => stopS(net, stations, s.name, trip.dir) ?? 0), t0: usable[0]?.dep ?? Infinity, t1: usable[usable.length - 1]?.arr ?? -Infinity };
+  prepared.set(trip, p); return p;
+}
+
 /** Egy járat póza `time` másodperckor. H9 csak H8-as megállóneveken jelenik meg (Örs–Cinkota). */
 export function poseAt(net: TrackNetwork, stations: StationData[], trip: Trip, time: number, units: 1 | 2): TrainPose | null {
-  if (trip.route !== 'H8' && trip.route !== 'H9') return null;
-  const usable = trip.stops.filter((s) => stationIndex(stations, s.name) >= 0);
-  if (usable.length < 2) return null;
-  const t0 = usable[0].dep, t1 = usable[usable.length - 1].arr;
-  if (time < t0 - 15 || time > t1 + 20) return null;
+  const { usable, at, t0, t1 } = prep(net, stations, trip);
+  if (time < t0 - 15 || time > t1 + 20 || usable.length < 2) return null;
 
   const track: TrackId = trip.dir === 0 ? 'out' : 'in';
-  let s = stopS(net, stations, usable[0].name, trip.dir) ?? 0;
+  let s = at[0];
   let speed = 0, dwell = false;
 
   if (time <= usable[0].dep) {
-    s = stopS(net, stations, usable[0].name, trip.dir) ?? s;
     dwell = true;
   } else if (time >= usable[usable.length - 1].arr) {
-    s = stopS(net, stations, usable[usable.length - 1].name, trip.dir) ?? s;
+    s = at[at.length - 1];
     dwell = true;
   } else {
     for (let i = 0; i < usable.length - 1; i++) {
       const a = usable[i], b = usable[i + 1];
-      const sa = stopS(net, stations, a.name, trip.dir), sb = stopS(net, stations, b.name, trip.dir);
-      if (sa == null || sb == null) continue;
+      const sa = at[i], sb = at[i + 1];
       if (time >= a.arr && time <= Math.max(a.dep, a.arr + 8)) { s = sa; dwell = true; speed = 0; break; }
       if (time > a.dep && time < b.arr) {
         const u = (time - a.dep) / Math.max(1, b.arr - a.dep);

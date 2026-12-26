@@ -6,6 +6,8 @@ export const HEV = {
   hevTime: { value: 0 },
   /** 0 = nappal, 1 = éjszaka; a közvilágítás és az ablakfény ezzel szorzódik */
   hevNight: { value: 0 },
+  /** 0 = száraz, 1 = ázott felületek */
+  hevWet: { value: 0 },
   /** a rajzfelület mérete képpontban */
   hevRes: { value: new Vector2(1, 1) },
   /** világkoordináta-eltolás a lebegő origó miatt: világ = three-világpozíció + hevOrigin (mod 4096 m, csak zajhoz való) */

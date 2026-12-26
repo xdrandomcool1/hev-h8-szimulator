@@ -1,4 +1,5 @@
 // Megálló 13: Szilasliget. Oldalperonok, OSM-váró, névtáblák. Méretek: OSM A, fotó B, többi C.
+import { Matrix4 } from 'three';
 import type { TrackPath } from '../core/track.ts';
 import type { V2 } from '../core/mesh.ts';
 import type { WorldContext } from '../world/context.ts';
@@ -74,12 +75,9 @@ function fence(b: StationInput['b'], pts: XY[], h: number, ox: number, oy: numbe
   }
 }
 
+/** közös, éjjel világító peronlámpa; a karja a vágány felé néz */
 function lamp(b: StationInput['b'], path: TrackPath, s: number, lat: number, ox: number, oy: number, oh: number): void {
-  const [x, y] = atLat(path, s, lat), h = deckH(path, s, oh), [lx, lz] = loc(x, y, ox, oy);
-  b.use('metal', [0, 280], true).hex(0x8a9094);
-  b.cyl([lx, h, lz], [lx, h + 4.4, lz], 0.055, 0.04, 7);
-  b.box(lx, h + 4.35, lz, 0.55, 0.08, 0.18);
-  b.use('metal', [0, 180], false).hex(0xf2e6b0).box(lx, h + 4.28, lz, 0.42, 0.06, 0.14);
+  b.with(path.frame(s, lat, DECK, ox, oy, oh).multiply(new Matrix4().makeRotationY(lat >= 0 ? Math.PI / 2 : -Math.PI / 2)), () => { b.inst('st_lamp', undefined, [0, 500]); });
 }
 
 function bench(b: StationInput['b'], path: TrackPath, s: number, lat: number, ox: number, oy: number, oh: number): void {

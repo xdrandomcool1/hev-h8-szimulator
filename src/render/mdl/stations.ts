@@ -93,5 +93,5 @@ registerModels({
   st_shelter_glass: () => [lod(140, shelterGlass), lod(400, (b) => { b.use('st_metal'); b.hex(0x2c3034); b.box(0, 0, 0, GLASS_W, GLASS_H, GLASS_D, 'b'); })],
   st_shelter_canopy: () => [lod(140, shelterCanopy), lod(400, (b) => { b.use('st_metal'); b.hex(0x4a524c); b.box(0, CANOPY_H - 0.06, 0, CANOPY_W, 0.08, CANOPY_D, ''); for (const x of [-CANOPY_W / 2 + 0.08, CANOPY_W / 2 - 0.08]) b.cyl([x, 0, 0], [x, CANOPY_H, 0], 0.04, 0.035, 6); })],
 }, {
-  st_lamp: [{ x: 0, y: LAMP_H - 0.04, z: -LAMP_ARM - 0.12, color: 0xffd9a0, intensity: 0.85, range: 16 }],
+  st_lamp: [{ x: 0, y: LAMP_H - 0.04, z: -LAMP_ARM - 0.12, color: 0xffd9a0, intensity: 1, range: 22 }],
 });

@@ -15,6 +15,7 @@ import { HEV } from './shared.ts';
 import { fullscreen, SkySystem } from './sky.ts';
 import { ChunkStreamer } from './streaming.ts';
 import { texturesReady } from './textures.ts';
+import { applyWeather, Rain, WEATHER, type WeatherKind } from './weather.ts';
 
 export interface ViewStats { fps: number; frameMs: number; calls: number; triangles: number; geometries: number; textures: number; chunksLoaded: number; chunksPending: number; heapMB: number; /** közelítő GPU-memória, MB */ gpuMB: number; shadowTriangles: number; cullMs: number; uploadMs: number; cpuMs: number; gpuMs: number; draws: number; programs: number }
 export interface ViewOptions { pixelRatio: number; chunkRadius: number; layers?: string[]; quality?: QualityName; synth?: number }
@@ -43,9 +44,9 @@ export class WorldView {
 #ifdef BLOOM
 	if (uBloom > 0.0) { vec3 b = texture(tBloom, vUv).rgb * uBloom; c = 1.0 - (1.0 - c) * (1.0 - min(b, vec3(1.0))); }
 #endif
-	vec2 q = vUv - 0.5; c *= 1.0 - 0.22 * dot(q, q); o = vec4(c, 1.0); }` })); this.present.frustumCulled = false;
+	vec2 q = vUv - 0.5; c *= 1.0 - 0.14 * dot(q, q); o = vec4(c, 1.0); }` })); this.present.frustumCulled = false;
     this.scene.fog = new FogExp2(0xb8cbdd, 1e-5); this.root.name = 'világ'; this.batchGroup.name = 'darabok'; this.batchGroup.matrixAutoUpdate = false; this.scene.add(this.root, this.batchGroup);
-    this.sky = new SkySystem(r, this.scene, q.clouds); this.lamps = new LampSet(this.scene, q); this.shadows = new SunShadows(this.scene, q); this.passes = [{ planes: new Float64Array(24), n: 6 }, ...this.shadows.pass]; this.glow = new LampGlow(this.scene);
+    this.sky = new SkySystem(r, this.scene, q.clouds); this.lamps = new LampSet(this.scene, q); this.shadows = new SunShadows(this.scene, q); this.passes = [{ planes: new Float64Array(24), n: 6 }, ...this.shadows.pass]; this.glow = new LampGlow(this.scene); this.rain = new Rain(this.scene);
     this.streamer = new ChunkStreamer(r, this.batchGroup, this.lamps, listChunks(net), base, { radius: q.radius, layers: opt.layers, synth: opt.synth ?? paramNum('synth', 0), budget: 2 }, this.errors);
     this.streamer.compile = (b) => this.compile(b); this.gpuTimer = new GpuTimer(r.getContext() as WebGL2RenderingContext); this.date(param('date')); this.resize();
   }
@@ -74,6 +75,9 @@ export class WorldView {
   get settled(): boolean { return this.warmed && this.streamer.settled && this.sky.ready; }
   /** az indulási hely `radius` méteres köre kész-e (a játék betöltőképernyőjéhez elég) */
   ready(radius = 700): boolean { return this.warmed && this.sky.ready && this.streamer.nearReady(this.eye, radius); }
+  /** időjárás; rainNear: ennél közelebb nem esik (fülke, utastér) */
+  weather: WeatherKind = 'clear'; rainNear = 2.6; private rain!: Rain; private prevEye = new Vector3(); private vel = new Vector3();
+  setWeather(k: WeatherKind): void { this.weather = k; applyWeather(this.sky, k); }
   /** nap kezdetétől másodperc (budapesti idő) → napállás a sky.date napján */
   setTime(t: number): void { this.sky.setTime(t); }
   private applySky(): void { const s = this.sky; this.renderer.toneMappingExposure = s.exposure; this.shadows.setSun(s.lightDir, s.lightColor, s.lightIntensity); }
@@ -83,7 +87,7 @@ export class WorldView {
     if (this.eye.distanceTo(this.origin) > 400) { this.origin.set(Math.round(this.eye.x), Math.round(this.eye.y), Math.round(this.eye.z)); this.root.position.copy(this.origin).negate(); HEV.hevOrigin.value.set(this.origin.x % 4096, this.origin.y, this.origin.z % 4096); this.streamer.setOrigin(this.origin); this.shadows.invalidate(); }
     this.camera.position.copy(this.eye).sub(this.origin); this.camera.updateMatrixWorld(); HEV.hevTime.value += dt;
     this.sky.update(this.eye); this.applySky(); this.streamer.update(this.eye, this.camera, dt); if (this.streamer.changed) { this.streamer.changed = false; this.shadows.invalidate(); }
-    this.lamps.update(this.eye, this.origin, this.sky.night, dt); this.glow.update(this.lamps, this.eye, this.origin, this.sky.night); this.gpuTimer.begin(); this.frame(false); this.gpuTimer.end(); this.t.gpu = this.gpuTimer.ms; this.t.cpu = performance.now() - t0;
+    this.lamps.update(this.eye, this.origin, this.sky.night, dt); this.glow.update(this.lamps, this.eye, this.origin, this.sky.night); if (dt > 0) this.vel.lerp(this.prevEye.subVectors(this.eye, this.prevEye).divideScalar(dt), Math.min(1, dt * 6)); this.prevEye.copy(this.eye); this.rain.update(WEATHER[this.weather].rain, this.eye, this.rainNear, this.vel); this.gpuTimer.begin(); this.frame(false); this.gpuTimer.end(); this.t.gpu = this.gpuTimer.ms; this.t.cpu = performance.now() - t0;
   }
   private frame(warm: boolean, bs: Batch[] = []): void {
     const r = this.renderer, S = this.streamer, t0 = performance.now(); this.shadows.update(this.eye, this.origin, this.camera, true); this.viewPlanes();

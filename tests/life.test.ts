@@ -5,8 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { TrackNetwork } from '../src/core/track.ts';
 import type { OsmFile, StationData, TrackFile } from '../src/core/types.ts';
 import { createSimulation } from '../src/sim/simulation.ts';
-import { spawnPeople, stepPeople } from '../src/render/dyn/people.ts';
-import { buildRoadGraph, crossingGates, nearTrack, pointOnWay, spawnCars, stepCars } from '../src/render/dyn/cars.ts';
+import { type Peron, spawnPeople, stepPeople } from '../src/render/dyn/people.ts';
+import { platformSide } from '../src/sim/doors.ts';
+import { buildRoadGraph, crossingGates, nearTrack, pointOnWay, RoadTraffic, spawnCars, stepCars } from '../src/render/dyn/cars.ts';
 
 const D = path.resolve(import.meta.dirname, '../public/data');
 const json = (f: string) => JSON.parse(fs.readFileSync(path.join(D, f), 'utf8'));
@@ -14,36 +15,22 @@ const net = new TrackNetwork(json('track.json') as TrackFile);
 const stations = json('stations.json') as StationData[];
 const osm = json('osm.json') as OsmFile;
 const timetable = json('timetable.json');
+const perons = json('perons.json') as Peron[];
 const heightAt = () => 120;
 
 describe('utasok', () => {
-  it('determinisztikus, megállónként kevés, nem ezres tömeg', () => {
-    const a = spawnPeople(stations, net, heightAt), b = spawnPeople(stations, net, heightAt);
-    expect(a.length).toBe(b.length);
-    expect(a.length).toBeGreaterThan(20);
-    expect(a.length).toBeLessThan(220);
-    expect(a.map((p) => `${p.id}:${p.x.toFixed(2)}:${p.shirt}`)).toEqual(b.map((p) => `${p.id}:${p.x.toFixed(2)}:${p.shirt}`));
-    const bySt = new Map<number, number>();
-    for (const p of a) if (p.kind === 'platform') bySt.set(p.station, (bySt.get(p.station) ?? 0) + 1);
-    for (const n of bySt.values()) expect(n).toBeLessThanOrEqual(12);
+  it('minden megálló mindkét irányában van peron, és az ajtó arra nyílik', () => {
+    expect(perons.length).toBe(40);
+    for (const p of perons) { expect(p.pts.length, `${stations[p.station].name} ${p.track}`).toBeGreaterThan(30); expect(p.side < 0 ? 'left' : 'right', `${stations[p.station].name} ${p.track}`).toBe(platformSide(stations[p.station], p.track)); }
   });
-
-  it('vonat érkezésekor a peron széle felé indul, közben a váróhelyen áll', () => {
-    const people = spawnPeople(stations, net, heightAt);
-    const sim = createSimulation({ net, stations, timetable }, { dir: 'out', station: 12, units: 1, livery: 'turquoise', timeOfDay: 3 * 3600, day: 'sunday', auto: false });
-    const kerepes = people.filter((p) => p.station === 12 && p.kind === 'platform');
-    expect(kerepes.length).toBeGreaterThan(1);
-    const p0 = kerepes[0], waitD = Math.hypot(p0.x - p0.waitX, p0.y - p0.waitY);
-    expect(waitD).toBeLessThan(0.05);
-    sim.player.s = net.out.data.stops[12] - 400; sim.player.speed = 0;
-    for (let i = 0; i < 20; i++) stepPeople(people, stations, net, sim, 0.05);
-    const still = kerepes[0];
-    expect(Math.hypot(still.x - still.waitX, still.y - still.waitY)).toBeLessThan(0.15);
-    sim.player.s = net.out.data.stops[12] - 40; sim.player.speed = 8;
-    for (let i = 0; i < 80; i++) stepPeople(people, stations, net, sim, 0.05);
-    const moved = kerepes[0];
-    expect(moved.mode).toBe('edge');
-    expect(Math.hypot(moved.x - moved.edgeX, moved.y - moved.edgeY)).toBeLessThan(Math.hypot(moved.waitX - moved.edgeX, moved.waitY - moved.edgeY) - 0.3);
+  it('determinisztikus, és senki nem áll a vágányon', () => {
+    const a = spawnPeople(perons, net, heightAt), b = spawnPeople(perons, net, heightAt); expect(JSON.stringify(a)).toBe(JSON.stringify(b)); expect(a.length).toBeGreaterThan(150); expect(a.length).toBeLessThan(700);
+    for (const p of a) if (p.node === undefined) for (const t of [net.out, net.in]) { const q = t.project(p.x, p.y, 5); expect(!q || q.dist > 1.9, `${p.id} ${q?.dist}`).toBe(true); }
+  });
+  it('nyitott ajtónál felszállnak, zárt ajtónál a peronon maradnak', () => {
+    const people = spawnPeople(perons, net, heightAt), sim = createSimulation({ net, stations, timetable }, { dir: 'out', station: 12, units: 1, livery: 'turquoise', timeOfDay: 3 * 3600, day: 'sunday', auto: false }), me = people.filter((p) => p.id.startsWith('p12|out') && !p.reserve);
+    expect(me.length).toBeGreaterThan(3); for (let i = 0; i < 200; i++) stepPeople(people, perons, net, sim, 0.05); expect(me.every((p) => p.mode === 'wait')).toBe(true);
+    sim.player.doorL = 1; for (let i = 0; i < 900; i++) stepPeople(people, perons, net, sim, 0.05); expect(me.filter((p) => p.mode === 'gone').length).toBeGreaterThan(me.length * 0.7);
   });
 });
 
@@ -84,6 +71,11 @@ describe('autók', () => {
     for (let i = 0; i < 80; i++) stepCars(fake, g, gates, heightAt, 0.05);
     expect(fake[0].speed).toBeLessThan(0.35);
     expect(Math.hypot(fake[0].x - cross.x, fake[0].y - cross.y)).toBeGreaterThan(5.5);
+  });
+
+  it('a játékos körüli forgalom sűrű, és az autók nem érnek egymásba', () => {
+    const t = new RoadTraffic(buildRoadGraph(osm), heightAt), p = net.out.at(800); for (let i = 0; i < 1200; i++) t.update(p.x, p.y, 1, [], 0.05); expect(t.cars.length).toBeGreaterThan(40);
+    let hit = 0; for (const a of t.cars) for (const b of t.cars) if (a.id < b.id && a.way === b.way && a.dir === b.dir && a.lane === b.lane && Math.hypot(a.x - b.x, a.y - b.y) < 3) hit++; expect(hit).toBeLessThanOrEqual(2);
   });
 
   it('nyitott sorompónál nem kényszerít megállást a kapulogika önmagában', () => {

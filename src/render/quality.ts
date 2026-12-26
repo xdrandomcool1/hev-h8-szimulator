@@ -7,6 +7,6 @@ export interface Quality {
 }
 export const QUALITY: Record<QualityName, Quality> = {
   low: { name: 'low', dpr: 1, samples: 2, shadow: [1024, 1024, 1024], cascades: [10, 50, 220], farEvery: 8, radius: 1800, lamps: 2, ao: false, bloom: false, clouds: true },
-  medium: { name: 'medium', dpr: 1.25, samples: 4, shadow: [2048, 1536, 1536], cascades: [11, 60, 320], farEvery: 6, radius: 2400, lamps: 4, ao: false, bloom: true, clouds: true },
-  high: { name: 'high', dpr: 1.5, samples: 4, shadow: [2048, 2048, 2048], cascades: [12, 70, 400], farEvery: 4, radius: 3000, lamps: 4, ao: false, bloom: true, clouds: true },
+  medium: { name: 'medium', dpr: 1.25, samples: 4, shadow: [2048, 1536, 1536], cascades: [11, 60, 320], farEvery: 6, radius: 2400, lamps: 6, ao: false, bloom: true, clouds: true },
+  high: { name: 'high', dpr: 1.5, samples: 4, shadow: [2048, 2048, 2048], cascades: [12, 70, 400], farEvery: 4, radius: 3000, lamps: 8, ao: false, bloom: true, clouds: true },
 };
