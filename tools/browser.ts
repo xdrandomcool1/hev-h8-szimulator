@@ -8,8 +8,22 @@ export const ROOT = path.resolve(import.meta.dirname, '..');
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 export interface Session { server: ViteDevServer; browser: Browser; page: Page; base: string; log: string[]; close(): Promise<void> }
 
-export async function open(o: { w?: number; h?: number; dpr?: number; headless?: boolean; query?: string; page?: string } = {}): Promise<Session> {
+const OUT = path.join(ROOT, 'out'), alive = (f: string) => { try { process.kill(+fs.readFileSync(path.join(f, 'pid'), 'utf8'), 0); return true; } catch { return false; } };
+/** Egyszerre legfeljebb két böngésző fusson, mérés (gpu-zár) alatt pedig semmi más. Az elárvult zárak maguktól feloldódnak. */
+async function acquire(exclusive: boolean): Promise<() => void> {
+  fs.mkdirSync(OUT, { recursive: true });
+  const take = (n: string): string | null => { const f = path.join(OUT, `.lock-${n}`); if (fs.existsSync(f) && !alive(f) && Date.now() - fs.statSync(f).mtimeMs > 3000) fs.rmSync(f, { recursive: true, force: true }); try { fs.mkdirSync(f); fs.writeFileSync(path.join(f, 'pid'), String(process.pid)); return f; } catch { return null; } };
+  const held: string[] = [], free = () => { for (const f of held.splice(0)) fs.rmSync(f, { recursive: true, force: true }); };
+  process.on('exit', free); for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => process.exit(1));
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), need = async (names: string[]) => { for (;;) { for (const n of names) { const f = take(n); if (f) { held.push(f); return; } } await wait(500 + Math.random() * 500); } };
+  if (exclusive) { await need(['gpu']); await need(['slot0']); await need(['slot1']); }
+  else { const g = path.join(OUT, '.lock-gpu'); while (fs.existsSync(g) && alive(g)) await wait(1000); await need(['slot0', 'slot1']); }
+  return free;
+}
+
+export async function open(o: { w?: number; h?: number; dpr?: number; headless?: boolean; query?: string; page?: string; /** méréshez: senki más ne használja közben a GPU-t */ exclusive?: boolean } = {}): Promise<Session> {
   const { w = 1600, h = 1000, dpr = 1, headless = true, query = '', page: file = '' } = o;
+  const release = await acquire(o.exclusive ?? false);
   const cacheDir = path.join(ROOT, 'node_modules/.vite-tools', String(process.pid));
   const server = await createServer({ root: ROOT, logLevel: 'error', cacheDir, server: { port: 5200 + Math.floor(Math.random() * 700), hmr: false, watch: null }, optimizeDeps: { include: ['three'] } });
   await server.listen();
@@ -18,7 +32,7 @@ export async function open(o: { w?: number; h?: number; dpr?: number; headless?:
   const page = (await browser.pages())[0] ?? (await browser.newPage());
   page.on('console', (m) => { if (['error', 'warn'].includes(m.type())) log.push(`[${m.type()}] ${m.text()}`); });
   page.on('pageerror', (e) => log.push(`[pageerror] ${(e as Error).stack ?? e}`));
-  const close = async () => { await browser.close().catch(() => {}); await server.close().catch(() => {}); fs.rmSync(cacheDir, { recursive: true, force: true }); };
+  const close = async () => { await browser.close().catch(() => {}); await server.close().catch(() => {}); fs.rmSync(cacheDir, { recursive: true, force: true }); release(); };
   await page.goto(`${base}${file}?${query}`, { waitUntil: 'domcontentloaded' });
   return { server, browser, page, base, log, close };
 }

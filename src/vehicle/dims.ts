@@ -10,3 +10,14 @@ export const MXA = {
 export const CAB = { frontZ: -8.905, /** hátfal, C becslés */ rearZ: -7.35, /** vezető szemmagassága ülve, sínkorona felett, C */ eyeY: 2.1, eyeX: 0, eyeZ: -7.85 } as const;
 /** A szerelvény kocsisorrendje elölről hátra; a hátsó M kocsi megfordítva áll. */
 export const CONSIST: { type: 'M' | 'P'; reversed: boolean }[] = [{ type: 'M', reversed: false }, { type: 'P', reversed: false }, { type: 'M', reversed: true }];
+/**
+ * Homlok (m, sínkorona felett / a kocsi tengelyétől). B: a 911-es szemből készült képéről arányosítva (szélesség = 2,68 m → 242 px/m),
+ * a teljes magasságra így 3,30 m jött ki a sínkoronától, vagyis az adatlap magassága a sínkoronától értendő.
+ * A külső modell és a fülke UGYANEZEKET a nyílásokat használja.
+ */
+export const FRONT = {
+  apronY: 0.43, bandY0: 1.02, bandY1: 1.6, screenY0: 1.71, screenY1: 2.63, roofEdgeY: 2.97, roofY: 3.3,
+  /** háromrészes szélvédő: teljes félszélesség és a két osztó helye */
+  screenHalf: 1.215, pillarX: 0.625, cornerR: 0.07,
+  destY: 2.8, destW: 0.9, destH: 0.16, lampY: 1.32, lampX: [0.8, 1.05],
+} as const;

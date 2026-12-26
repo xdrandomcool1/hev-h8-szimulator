@@ -3,6 +3,8 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { flag, param, paramNum } from '../core/query.ts';
 import type { TrackId } from '../core/types.ts';
 import { loadMainData, type MainData } from '../world/loadData.ts';
+import '../render/library.ts';
+import { DynamicSet } from '../render/dynamic.ts';
 import { WorldView } from '../render/view.ts';
 import { TrainView, loadTrainAssets } from '../vehicle/train.ts';
 import { CabView, loadCabAssets } from '../cab/cab.ts';
@@ -15,7 +17,7 @@ export interface FreeCam { x: number; y: number; h: number; tx: number; ty: numb
 
 export class Game {
   view!: WorldView; data!: MainData; sim!: Simulation; train!: TrainView; cab!: CabView; mode: CamMode = 'cab'; frozen = false;
-  yaw = 0; pitch = 0; free: FreeCam | null = null; private canvas: HTMLCanvasElement; private others = new Map<string, TrainView>(); frameTimes: number[] = [];
+  yaw = 0; pitch = 0; free: FreeCam | null = null; private canvas: HTMLCanvasElement; private others = new Map<string, TrainView>(); private dyn!: DynamicSet; frameTimes: number[] = [];
   constructor(canvas: HTMLCanvasElement, _ui: HTMLElement) { this.canvas = canvas; }
   async start(): Promise<void> {
     this.data = await loadMainData(); await Promise.all([loadTrainAssets(), loadCabAssets()]);
@@ -24,6 +26,7 @@ export class Game {
     this.sim = createSimulation({ net: this.data.net, stations: this.data.stations, timetable }, { dir: param('dir', 'out') as TrackId, station: paramNum('station', param('dir') === 'in' ? 19 : 0), units: paramNum('units', 1) as 1 | 2, livery: param('livery', 'turquoise') as 'dark' | 'turquoise', timeOfDay: paramNum('time', 14) * 3600, day: 'weekday', auto: flag('auto') });
     this.train = new TrainView(this.data.net, this.sim.player); this.view.root.add(this.train.root);
     this.cab = new CabView(this.sim.controls); this.train.leadCar.add(this.cab.root);
+    this.dyn = new DynamicSet(this.view.root, this.data);
     this.mode = param('view', 'cab') as CamMode; this.view.setTime(this.sim.time); await this.view.init();
     addEventListener('resize', () => this.view.resize());
     this.canvas.addEventListener('pointermove', (e) => { if (e.buttons & 1) { this.yaw += e.movementX * 0.003; this.pitch = Math.max(-1.3, Math.min(1.3, this.pitch + e.movementY * 0.003)); } });
@@ -37,7 +40,7 @@ export class Game {
     const seen = new Set<string>();
     for (const p of this.sim.traffic) { seen.add(p.id); let v = this.others.get(p.id); if (!v) { v = new TrainView(this.data.net, p); this.others.set(p.id, v); this.view.root.add(v.root); } v.update(p, dt); }
     for (const [id, v] of this.others) if (!seen.has(id)) { v.dispose(); this.others.delete(id); }
-    this.placeCamera(); this.view.render();
+    this.placeCamera(); this.dyn.update(this.view.eye, dt, this.sim); this.view.render();
   }
   private m = new Matrix4(); private q = new Quaternion(); private e = new Vector3();
   private placeCamera(): void {
