@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fromArrayBuffer } from 'geotiff';
 import { toLocal, toLatLon } from './proj.ts';
 import { buildTrack } from './track.ts';
+import { buildCredits } from './credits.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const IN = path.join(ROOT, 'reference/data');
@@ -100,3 +101,4 @@ const st = readJson('stations.json').stations.map((s: any) => {
 write('stations.json', JSON.stringify(st));
 const tt = readJson('timetable_h8_h9.json');
 write('timetable.json', JSON.stringify(Object.fromEntries(Object.entries(tt).map(([day, trips]) => [day, (trips as any[]).map((t) => ({ id: t.id, route: t.route, to: t.headsign, dir: +t.direction, stops: t.stops.map((q: any) => [q[0], q[2], q[3]]) }))]))));
+console.log('credits.json', buildCredits(), 'fotó');
