@@ -11,7 +11,7 @@ import { TEX, type TexName, uvBase } from './tex.ts';
 
 type Pick = (bay: number, n: number, floor: number, edge: number, len: number) => TexName;
 interface Style { levels: number; fh: number; roof: 'gable' | 'hip' | 'flat'; pitch: number; wall: number; roofTex: TexName; roofHex: number; bay: number; pick: Pick; chimney?: boolean }
-const PLASTER = [0xefe4c8, 0xe2c88f, 0xf1eee6, 0xcfd9be, 0xe8c7a8, 0xd6d3cb, 0xe8d58c, 0xd5a582, 0xf3e9d8, 0xdcd2bd], TILE = [0xa8523a, 0x99492f, 0x84402e, 0x74503f, 0x625d59, 0x9b6a52, 0xb0634a], PANEL = [0xe9e4d8, 0xe6d6b4, 0xdfe0dc, 0xe8c9a0, 0xd9e0d4], CLAD = [0xd8dadb, 0xb9c2c8, 0xe6e4dd, 0x9fb0bd, 0xc9cfc4];
+const PLASTER = [0xefe4c8, 0xe2c88f, 0xf1eee6, 0xcfd9be, 0xe8c7a8, 0xd6d3cb, 0xe8d58c, 0xd5a582, 0xf3e9d8, 0xdcd2bd], TILE = [0x8f4a38, 0x84432f, 0x74392b, 0x6b4c3e, 0x5d5a57, 0x86614f, 0x94583f], PANEL = [0xe9e4d8, 0xe6d6b4, 0xdfe0dc, 0xe8c9a0, 0xd9e0d4], CLAD = [0xd8dadb, 0xb9c2c8, 0xe6e4dd, 0x9fb0bd, 0xc9cfc4];
 const num = (v?: string): number => { const q = parseFloat(v ?? ''); return q > 0 ? q : 0; };
 
 function style(B: Building, e: Env, r: () => number): Style {

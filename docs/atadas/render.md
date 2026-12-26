@@ -15,8 +15,8 @@
 
 ## Nincs kész
 1. A GPU-idő leszorítása (ez a legfontosabb).
-2. `tests/render.test.ts`, `docs/TELJESITMENY.md` nem létezik.
-3. Az első képsor alapján nappal és a fülke túl sötét volt; az expozíció azóta 0,62 → 1,3 (`sky.ts apply`), környezeti fény 1,35. Az új képet még nem néztem meg. A `cull` ~0,4 ms.
+2. `docs/TELJESITMENY.md` nem létezik (`tests/render.test.ts` kész).
+3. Az első képsor alapján nappal és a fülke túl sötét volt; az expozíció azóta 0,62 → 1,3 (`sky.ts apply`), környezeti fény 1,35. Az új képeket megnéztem (dél, este, éjjel, `out/render/*.png`): nappal és a fülke már jól látszik; referenciafotóval NEM vetettem össze, reggeli kép nincs. Vágás ~0,4 ms.
 
 ## Bekötendő a `src/app/game.ts`-be
 - F3: `const p = new PerfPanel(view)`, gombra `p.toggle()`, képkocka végén `p.update()`. Betöltőképernyő: `view.ready(700)`.
@@ -30,7 +30,7 @@
 - A nagy közös puffer `bufferSubData`-ja mérendő (Metal alatt teljes másolást okozhat); tartalék: külön kis puffer + `copyBufferSubData`.
 
 ## Következő lépések
-1. Új képek megnézése. 2. GPU-idő csökkentése, változónként mérve: `?dpr=1`, `?q=low`, MSAA 2, árnyékszűrő 9 → 4 minta, `stochastic` csak közelre, lámpaciklus nappal. 3. Bench újra, majd `--full` mindkét nézettel. 4. Teszt, TELJESITMENY.md.
+1. Képek összevetése a referenciafotókkal, reggeli kép. 2. GPU-idő csökkentése, változónként mérve: `?dpr=1`, `?q=low`, MSAA 2, árnyékszűrő 9 → 4 minta, `stochastic` csak közelre, lámpaciklus nappal. 3. Bench újra, majd `--full` mindkét nézettel. 4. Teszt, TELJESITMENY.md.
 
 ## Mért számok (2592×1675, `synth=1`, közben más munkások futottak, 1 perces terhelés 14–15 → torzít)
 | Mérés | medián | p95 | p99 | max (ms) |
@@ -42,6 +42,8 @@
 - **Ez a mérés HIBÁS alapon készült:** egy megjegyzés levágta a `sky.ts update()` végét, ezért az első környezeti térkép után az árnyékmenet ki volt kapcsolva. Javítva; árnyékkal lassabb lesz. Csak nagyságrendnek jó, újra kell mérni.
 - Csúcs 80 hívás, **0,67 M háromszög**: a synth terhelés itt messze nem éri el a 2 M-t, `synth=2..3` kell az elfogadáshoz. 144 képkocka volt 25 ms felett.
 - Állókép 1 km-nél, árnyékkal (medián ms): alap 16,5; árnyék nélkül 14,0; darabok nélkül 7,8; ég nélkül 14,7. A sorozat zajos (egyes elemek kikapcsolva LASSABBNAK látszanak, akár 19,2), anyagonként ne vonj le belőle következtetést.
+- Szünet nélküli rajzolás (`out/render/prof2.ts`, terhelés 15–26), teljes képkocka fülke / külső: 15–18 / 11–17 ms; az üres jelenet 2–5, az ég ~1–2 ms. `dpr=0.75`: 9,9–11,3 / 7,7–8,0 ms, tehát a képpontshader a szűk hely, nem a háromszög.
+- **Nem eldöntött:** `taps=4` vagy 9 árnyékminta, `samples=0/2/4`, `lamps=0/4`. Az azonos beállítás két futása is 1–3 ms-mal tér el, a különbségek ezen belül vannak. A `taps` alapértéke ezért maradt 9. Terheletlen gépen kell újramérni.
 - A `gl.finish`/`readPixels` alatti idő a GPU pillanatnyi órajelétől is függ; két futást csak azonos körülmények közt hasonlíts.
 
 ## Tanulságok
@@ -51,4 +53,4 @@
 - Ugyanaz az anyag batch-en és sima Mesh-en képkockánként programváltást okoz.
 
 ## Parancsok
-`npx tsc --noEmit` · `node tools/tex/render.ts` · `npm run -s shot -- out/render/s1.json out/render --q "synth=1"`
+`npx tsc --noEmit` · `npx vitest run tests/render.test.ts` · `npm run bench -- --to 1.2 --q "synth=2"` · `node out/render/prof2.ts "synth=1" "synth=1&dpr=0.75"` (mérési URL-kapcsolók: `samples`, `lamps`, `taps`, `dpr`, `q`) · `npm run -s shot -- out/render/s1.json out/render --q "synth=1"`

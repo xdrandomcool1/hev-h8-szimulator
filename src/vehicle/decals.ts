@@ -34,8 +34,8 @@ function mavMark(g: G, x: number, y: number, r: number, col: string): void {
 function sideBlock(g: G, w: number, h: number, num: string, l: Livery, small = false): void {
   const c = '#dfe6df';
   if (l === 'turquoise') {
-    if (num) text(g, num, w * 0.5, h * 0.16, h * (small ? 0.34 : 0.36), w * 0.9, `600 $ ${HUM}`, c);
-    const y = h * (num ? 0.42 : 0.3), f = h * (small ? 0.23 : 0.24); const tw = text(g, small ? 'MÁV' : 'HÉV', w * (small ? 0.22 : 0.33), y, f, w * (small ? 0.4 : 0.56), `800 $ ${HUM}`, c); mavMark(g, small ? w * 0.52 : w * 0.36 + tw / 2 + f * 0.75, y, f * 0.42, c); if (small) text(g, 'HÉV', w * 0.80, y, f, w * 0.5, `800 $ ${HUM}`, c);
+    if (num) text(g, num, w * 0.5, h * 0.15, h * (small ? 0.32 : 0.32), w * 0.9, `600 $ ${HUM}`, c);
+    const y = h * (num ? 0.45 : 0.3), f = h * (small ? 0.23 : 0.24); const tw = text(g, small ? 'MÁV' : 'HÉV', w * (small ? 0.22 : 0.33), y, f, w * (small ? 0.4 : 0.56), `800 $ ${HUM}`, c); mavMark(g, small ? w * 0.52 : w * 0.36 + tw / 2 + f * 0.75, y, f * 0.42, c); if (small) text(g, 'HÉV', w * 0.80, y, f, w * 0.5, `800 $ ${HUM}`, c);
     if (!small) { const Y = h * 0.66; g.fillStyle = c; g.beginPath(); g.roundRect(w * 0.12, Y - h * 0.04, w * 0.30, h * 0.08, h * 0.02); g.fill(); text(g, 'BKK', w * 0.22, Y + 1, h * 0.06, w * 0.17, `800 $ ${HEL}`, '#17604a'); g.beginPath(); g.arc(w * 0.385, Y, h * 0.05, 0, 7); g.fillStyle = c; g.fill(); g.beginPath(); g.arc(w * 0.385, Y, h * 0.02, 0, 7); g.fillStyle = '#17604a'; g.fill(); ['BUDAPESTI', 'KÖZLEKEDÉSI', 'KÖZPONT'].forEach((s, i) => text(g, s, w * 0.50, Y + (i - 1) * h * 0.036, h * 0.034, w * 0.4, `500 $ ${HEL}`, c, 'left')); g.fillStyle = '#2b7fd0'; g.fillRect(w * 0.16, h * 0.75, h * 0.05, h * 0.045); }
   } else {
     const y = h * (num ? 0.30 : 0.4), f = h * (small ? 0.2 : 0.13); text(g, 'MÁV', w * 0.27, y, f, w * 0.34, `800 $ ${HUM}`, c); mavMark(g, w * 0.5, y, f * 0.42, c); text(g, 'HÉV', w * 0.74, y, f, w * 0.34, `800 $ ${HUM}`, c);

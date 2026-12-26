@@ -61,13 +61,13 @@ export function trees(i: LayerInput): void {
 }
 /** fű és gaz a két vágány külső oldalán, csak közelre */
 function tufts({ chunk, world, b }: LayerInput, e: Env, paved: (x: number, y: number) => boolean): void {
-  const { ox, oy, oh } = chunk, x0 = chunk.x0!, y0 = chunk.y0!, x1 = x0 + chunk.size!, y1 = y0 + chunk.size!, GR = 1.15;
+  const { ox, oy, oh } = chunk, x0 = chunk.x0!, y0 = chunk.y0!, x1 = x0 + chunk.size!, y1 = y0 + chunk.size!, GR = 0.95;
   for (const t of [world.track.out, world.track.in]) for (let s = 0; s < t.length; s += GR) {
     const m = Math.min(t.data.x.length - 1, Math.round(s / t.data.step)), px = t.data.x[m], py = t.data.y[m]; if (px < x0 - 12 || px > x1 + 12 || py < y0 - 12 || py > y1 + 12) continue; const p = t.at(s), r = rng(hash(t.id, Math.round(s * 100))), sx = Math.sin(p.heading), cx = -Math.cos(p.heading); // jobbra mutató vektor; a külső oldal mindkét vágánynál a bal
     for (let q = 0; q < 5; q++) {
       const D = -(3.1 + q * 1.25 + r() * 1.1), al = (r() - 0.5) * GR, x = p.x + sx * D - cx * al, y = p.y + cx * D + sx * al, u = r(), lush = wave(s, 8) * 0.6 + r() * 0.5, a = r() * 3.14, w = 0.8 + r() * 0.7, j = 0.8 + r() * 0.3, z = r();
-      if (u > 0.82 || x < x0 || x >= x1 || y < y0 || y >= y1 || e.dTrack(x, y) < 2.9 || e.roads.edge(x, y) < 0.3 || e.dPlatform(x, y) < 0.6 || e.dBuilding(x, y) < 0.4 || paved(x, y)) continue;
-      const k = lush > 0.92 && q > 1 ? 'env_weeds' : lush > 0.62 ? 'env_grass' : 'env_dry', h = (k === 'env_weeds' ? 0.7 : 0.55) + z * 0.6 - (q ? 0 : 0.25), C = Math.cos(a) * w, S = Math.sin(a) * w; M.set(C, 0, S, x - ox, 0, h, 0, e.surf(x, y) - 0.03 - oh, -S, 0, C, -(y - oy), 0, 0, 0, 1); b.inst(k, M, [0, 75], [j, j, j * 0.95]);
+      if (u > 0.9 || x < x0 || x >= x1 || y < y0 || y >= y1 || e.dTrack(x, y) < 2.9 || e.roads.edge(x, y) < 0.3 || e.dPlatform(x, y) < 0.6 || e.dBuilding(x, y) < 0.4 || paved(x, y)) continue;
+      const k = lush > 0.94 && q > 1 ? 'env_weeds' : lush > 0.78 ? 'env_grass' : 'env_dry', h = (k === 'env_weeds' ? 0.7 : 0.55) + z * 0.6 - (q ? 0 : 0.25), C = Math.cos(a) * w, S = Math.sin(a) * w; M.set(C, 0, S, x - ox, 0, h, 0, e.surf(x, y) - 0.03 - oh, -S, 0, C, -(y - oy), 0, 0, 0, 1); b.inst(k, M, [0, 75], [j * 0.9, j * 0.85, j * 0.78]);
     }
   }
 }

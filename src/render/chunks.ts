@@ -2,6 +2,7 @@
 // a lépcsőzetes árnyékot, a légköri párát, a közös tónusleképezést, és a darabkezelő összevont rajzolását.
 // Mellékhatásos modul: a legelső anyag lefordítása előtt importálni kell (materials.ts, pbr.ts, view.ts megteszi).
 import { ShaderChunk, ShaderLib } from 'three';
+import { paramNum } from '../core/query.ts';
 
 /** A köd/pára élő paraméterei: 6 × vec4. [0] rgb: kioltás 1/m, w: be; [1..4] a horizont színe a Naphoz mért iránytól; [5] xz: Nap iránya vízszintesen, y: szemmagasság, w: skálamagasság */
 export const ATM = new Float32Array(24);
@@ -92,11 +93,16 @@ vec3 CustomToneMapping( vec3 color ) {
 
 // --- lépcsőzetes napárnyék ------------------------------------------------------------------------------------------------------------
 // Három irányfény ugyanazzal az iránnyal: csak az elsőnek van megvilágító szerepe, a másik kettő a távolabbi árnyékfokozat térképe.
-C.shadowmap_pars_fragment += /* glsl */ `
-float hevSunVis = 1.0;
+C.shadowmap_pars_fragment += `
+#define HEV_TAPS ${paramNum('taps', 9)}
+` + /* glsl */ `float hevSunVis = 1.0;
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 2 && defined( SHADOWMAP_TYPE_PCF )
 	// 5×5-ös sátorszűrő 9 hardveres mintával: zajmentes, texelhatár nélküli él
 	float hevTent( sampler2DShadow map, vec2 size, vec3 c ) {
+		#if HEV_TAPS == 4
+			vec2 h = 0.75 / size; // 4 hardveres minta: kissé keményebb él, kevesebb mint fele mintavétel
+			return 0.25 * ( texture( map, c + vec3( - h.x, - h.y, 0.0 ) ) + texture( map, c + vec3( h.x, - h.y, 0.0 ) ) + texture( map, c + vec3( - h.x, h.y, 0.0 ) ) + texture( map, c + vec3( h.x, h.y, 0.0 ) ) );
+		#else
 		vec2 uv = c.xy * size + 0.5, b = floor( uv ), s = uv - b; b = ( b - 0.5 ) / size;
 		vec3 u = vec3( ( 4.0 - 3.0 * s.x ), 7.0, 1.0 + 3.0 * s.x ), v = vec3( ( 4.0 - 3.0 * s.y ), 7.0, 1.0 + 3.0 * s.y );
 		vec3 x = vec3( ( 3.0 - 2.0 * s.x ) / u.x - 2.0, ( 3.0 + s.x ) / 7.0, s.x / u.z + 2.0 ) / size.x, y = vec3( ( 3.0 - 2.0 * s.y ) / v.x - 2.0, ( 3.0 + s.y ) / 7.0, s.y / v.z + 2.0 ) / size.y;
@@ -105,6 +111,7 @@ float hevSunVis = 1.0;
 		r += u.x * v.y * texture( map, vec3( b + vec2( x.x, y.y ), c.z ) ) + u.y * v.y * texture( map, vec3( b + vec2( x.y, y.y ), c.z ) ) + u.z * v.y * texture( map, vec3( b + vec2( x.z, y.y ), c.z ) );
 		r += u.x * v.z * texture( map, vec3( b + vec2( x.x, y.z ), c.z ) ) + u.y * v.z * texture( map, vec3( b + vec2( x.y, y.z ), c.z ) ) + u.z * v.z * texture( map, vec3( b + vec2( x.z, y.z ), c.z ) );
 		return r / 144.0;
+		#endif
 	}
 	vec3 hevBiased( vec3 c, float bias ) {
 		#ifdef USE_REVERSED_DEPTH_BUFFER

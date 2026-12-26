@@ -15,12 +15,14 @@ Kisegységenként egy `LOD`, benne anyagonként egy `SkinnedMesh` (solid, fabric
 - `node tools/vehicle/shots.ts out/mxa/s2.json out/mxa` (kamera a kocsi keretében)
 - `/opt/homebrew/bin/blender -b -P out/mxa/prof.py | grep bogie` (háromszögek részegységenként)
 
-## Hátravan, sorrendben
-1. Kép a játékban (`npm run -s shot -- out/mxa/g1.json out/mxa`): külső, utastér, fülke. Amíg ez nincs meg, a játékbeli kinézet **nem ellenőrzött**.
-2. Összevetés fotóval a többi nézetből: 911 (Örs 2026_1/2), utastér (2023-09-29_H8). A 962 kész: `out/mxa/cmp_962.jpg`.
-3. `dir: -1` és a bekapcsolt visszajelzők (narancs, vörös, kék), zárófény: a kód kész, képpel **nem néztem meg**. Íves pálya (R = 100 m), nagyegység, bal ajtók, leeresztett áramszedő: megnézve, jó.
-4. Munkavezeték magassága: `PANTO_WORK_Y = 5.5` (C), a pálya-munkás tényleges értékéhez igazítandó.
-5. Finomítás: a ponyva a kapcsolón kissé gömbölyű, a tetőgerinc szemből ívesebb a fotónál.
+## Állapot: a megbízás szerinti modell kész, a játékban ellenőrizve
+Képek: `out/mxa/cmp_962.jpg`, `cmp_911.jpg`, `cmp_int.jpg` (fotó felül, modell alul; a 911 és az utastér nézőpontja csak közelítő), `d_side.jpg`, `e_back.jpg` (dir −1, zárófény), `c_curve.jpg` (R = 100 m, nagyegység, bal ajtók), játékban `g_saloon.png`, `h_cab.png`, `h_near.png`.
+
+## Finomítási lehetőségek
+1. Az áramszedő a `net.contactHeight(km)` magasságát követi (a pálya-munkás C-becslése); a `PANTO_WORK_Y = 5.5` csak tartalék.
+2. A ponyva a kapcsolón kissé gömbölyű; a tetőgerinc szemből ívesebb a fotónál; a külső dobozok, tömlők becslések.
+3. Koordinátor/render: a fényszóró kúpja a `src/render/lights.ts` `headlightFrom`-jával köthető be; a jármű csak a lámpabúrákat világítja.
+4. GPU-időt nem mértem (`npm run bench` nem volt a megbízásban).
 
 ## Mért állapot
 `npx vitest run tests/vehicle.test.ts`: 11 teszt zöld. Kisegység: közeli 149,7 e, közepes 21,4 e, távoli 1,2 e háromszög; 6 anyag + árnyékvető = 7 hívás közelről, 2 távolról (árnyékmenet nélkül).
@@ -38,7 +40,7 @@ Kisegységenként egy `LOD`, benne anyagonként egy `SkinnedMesh` (solid, fabric
 | ajtók, ablakok helye és mérete, homlok dőlése, tetőprofil | B | 2009-09-16 (962) kamera-visszafejtés, 2023-10-04 M0 _12, 2023-10-02 Sashalom_12 (910) |
 | kocsihézag 0,76 m | B | ugyanott, mérések: 0,79 és 0,90 m |
 | ülések (M 9+48, P 18+48), válaszfalak, színek, táblák | B | 2023-09-29 H8 utastér, 2023-09-27 Csömöri HÉV 1–8 |
-| áramszedők helye és karhossza, munkamagasság 5,5 m | C | fotóarány |
+| áramszedők helye és karhossza, munkamagasság a `contactHeight` szerint | C | fotóarány |
 | forgóváz-rugózás, alvázládák, légtartályok, kocsivégi tömlők | C | becslés |
 | belső magasságok, ülés- és kapaszkodóméretek | C | fotóarány |
 | P kocsi pályaszáma | nincs adat | üresen marad, ha a `numbers` nem ad hármat egységenként |

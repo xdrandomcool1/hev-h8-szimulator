@@ -79,7 +79,7 @@ export class TrainView {
       }
       q.lod.matrix.copy(this.M[1]); q.lod.matrixWorldNeedsUpdate = true; I.copy(this.M[1]).invert();
       for (let i = 0; i < n; i++) this.carBones(q, i, path, p, p.s - p.dir * (u * n + i + 0.5) * MXA.carLength, CONSIST[i].reversed, x, u === 0 && i === 0 && this.cab);
-      const L = q.lamps, first = u === 0, last = u === U - 1; L[0] = first ? [0, 2.6, 9][p.headlight] : 0; L[7] = 0; L[1] = 0; L[8] = last && p.tail ? 7 : 0; L[2] = p.interiorLight ? 1.5 : 0; L[3] = p.doorL > 0.01 || p.doorR > 0.01 ? 5 : 0; L[4] = p.brakeLamp ? 6 : 0; L[5] = p.parkingBrake ? 6 : 0; L[6] = 0;
+      const L = q.lamps, first = u === 0, last = u === U - 1; L[0] = first ? [0, 2.6, 9][p.headlight] : 0; L[7] = 0; L[1] = 0; L[8] = last && p.tail ? 4 : 0; L[2] = p.interiorLight ? 1.5 : 0; L[3] = p.doorL > 0.01 || p.doorR > 0.01 ? 1.6 : 0; L[4] = p.brakeLamp ? 1.5 : 0; L[5] = p.parkingBrake ? 1.8 : 0; L[6] = 0;
     }
   }
   private carBones(q: Unit, car: number, path: TrackPath, p: TrainPose, sc: number, rev: boolean, x: ModelExtras, hideCab: boolean): void {
@@ -93,7 +93,7 @@ export class TrainView {
     const l = (rev ? p.doorR : p.doorL) * x.doorTravel, r = (rev ? p.doorL : p.doorR) * x.doorTravel;
     for (const [b, d] of [[BONE.doorL0, -l], [BONE.doorL1, l], [BONE.doorR0, -r], [BONE.doorR1, r]]) q.set(car, b, RX.multiplyMatrices(C, trans(0, 0, d)));
     if (car === 1) {
-      const P = x.panto, k = pantoPose(P, p.panto);
+      const P = x.panto, k = pantoPose(P, p.panto, this.net.contactHeight?.(this.net.toKm(p.track, sc - f * P.z))); // a vezeték magassága az áramszedő helyén
       for (const [low, up, s] of [[BONE.pantoLowA, BONE.pantoUpA, -1], [BONE.pantoLowB, BONE.pantoUpB, 1]]) {
         q.set(car, low, arm(C, P.y, P.z + s * P.base, s, k.low)); q.set(car, up, arm(C, P.y + k.kneeY, P.z + s * k.kneeZ, s, k.up));
       }
@@ -105,12 +105,12 @@ export class TrainView {
 /** kar csontja: a helyi +Z tengely a kar iránya, a szög a vízszinteshez képest felfelé; s = -1: a kar előre néz */
 function arm(car: Matrix4, y: number, z: number, s: number, ang: number): Matrix4 { const c = Math.cos(ang), n = Math.sin(ang); return RX.multiplyMatrices(car, T.set(s, 0, 0, 0, 0, c, n, y, 0, -n * s, c * s, z, 0, 0, 0, 1)); }
 
-/** munkahelyzet: a csúszóbetét teteje a sínkorona felett (m) teljesen felemelve; C, a 2023-10-04-i M0-fotó arányából */
+/** munkahelyzet: a csúszóbetét teteje a sínkorona felett (m), ha a pálya nem ad vezetékmagasságot; C, a 2023-10-04-i M0-fotó arányából */
 export const PANTO_WORK_Y = 5.5;
 /** Az áramszedő karjainak helyzete; t: 0 = leeresztve, 1 = munkavezetéken. A fej magasságából oldja meg az alsó kar szögét. */
-export function pantoPose(P: ModelExtras['panto'], t: number): { low: number; up: number; kneeY: number; kneeZ: number; headY: number } {
+export function pantoPose(P: ModelExtras['panto'], t: number, workY = PANTO_WORK_Y): { low: number; up: number; kneeY: number; kneeZ: number; headY: number } {
   const headY = (a: number) => { const kz = P.base + P.l1 * Math.cos(a) - P.head; return P.l1 * Math.sin(a) + Math.sqrt(Math.max(0, P.l2 ** 2 - kz * kz)); };
-  let lo = (3 * Math.PI) / 180, hi = 1.5; const h0 = headY(lo), h = h0 + (PANTO_WORK_Y - P.y - P.headTop - h0) * Math.max(0, Math.min(1, t));
+  let lo = (3 * Math.PI) / 180, hi = 1.5; const h0 = headY(lo), h = h0 + (Math.max(4.2, Math.min(5.9, workY)) - P.y - P.headTop - h0) * Math.max(0, Math.min(1, t));
   for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (headY(m) < h) lo = m; else hi = m; }
   const kneeY = P.l1 * Math.sin(lo), kneeZ = P.base + P.l1 * Math.cos(lo), y = headY(lo); return { low: lo, up: Math.atan2(y - kneeY, P.head - kneeZ), kneeY, kneeZ, headY: y };
 }
