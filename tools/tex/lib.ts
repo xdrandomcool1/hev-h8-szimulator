@@ -48,7 +48,7 @@ export class Field {
       for (let l = 0; l < m; l++) { let a = 0; for (let k = -r; k <= r; k++) a += s[ix(wrap(k, n), l)]; for (let k = 0; k < n; k++) { o[ix(k, l)] = a / (2 * r + 1); a += s[ix(wrap(k + r + 1, n), l)] - s[ix(wrap(k - r, n), l)]; } }
       s = o;
     }
-    return new Field(w, h, s);
+    return new Field(w, h, s as Float32Array<ArrayBuffer>);
   }
 }
 /** Üregesség-alapú AO a magasságmezőből: mennyire van a pont a környezete alatt (m → 0..1). */

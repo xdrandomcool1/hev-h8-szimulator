@@ -18,6 +18,8 @@ Az átadási jegyzetek a munkások saját állításai. Ellenőrizd őket tesztt
 ## Hol tart
 
 <!-- ALLAPOT -->
+Leállítva 2026-12-26 19:29-kor, az 5 órás keret 95 %-ánál. Az utolsó állapot: 59/59 teszt zöld, a `tsc` és a `vite build` hibátlan, a játék konzolhiba nélkül indul.
+
 Az 1. mérföldkő kész. **A 2. mérföldkő félkész**, a 3–5. el sem kezdődött. Ellenvonat, hang, valódi fizika, egyedi megálló, `README.md` nincs.
 
 | Terület | Állapot | Koordinátori ellenőrzés |
@@ -26,7 +28,7 @@ Az 1. mérföldkő kész. **A 2. mérföldkő félkész**, a 3–5. el sem kezd�
 | MXA | Első változat kész, a munkása lezárta: külső, utastér, ajtók, forgóvázak, áramszedő, visszajelzők, LOD. | A `vehicle` 11 tesztje zöld (± 1 cm). A 962-es fotó mellett az arányok jók, a zöld kicsit élénk. A 911-es és az utastér-összevetés kamerája csak közelítő, az utastér világosabb és üresebb a fotónál. |
 | Vezetőfülke | Első változat kész, a munkása lezárta. Mind a 25 kezelőszervnek mozgó csomópontja, mind a 12 lámpának saját fénye van. Leírás: `docs/FULKE.md`. | A `cab` 8 tesztje zöld. A játékbeli előrenézet jó (`out/fulke/jatek_elore.png`). A két fotó mellett az elrendezés egyezik, de az árnyékos rész túl sötét (Knorr-szelep, billenőkapcsolók, csövek), a szék és a taburett nem hasonlít eléggé. Hátranézve átlátszó rés van az ajtófülke két oldalán. |
 | Megjelenítés | Első változat kész, a munkása lezárta: ég, felhők, pára, 3 fokozatú árnyék, darabkezelő, minőségszintek, F3-panel, bench. | A `render` 8 tesztje zöld. **A sebességcél nem teljesül:** munkaidő p95 20,5 ms (fülke) és 21,0 ms (külső) 500 m-en, terhelt gépen mérve; a határ 16,7 ms, és ekkor még csak 1,24 M háromszög volt a képen. A teljes vonalas bench egyszer sem futott. |
-| Terep, utak, növényzet, épületek | Terep, utak, első fák kész. | **Az épületek még sima színes dobozok.** Kerítés, lámpa, autó, buszmegálló, víz, távoli erdő nincs. A fák lombja közelről durva. |
+| Terep, utak, növényzet, épületek | Első változat kész: terep, utak, fák, épületek (panelház, kertváros, tető, ablak), kerítés, lámpa, villanyoszlop, autó, patak, távoli erdők. **Leállítva, zárójelentés nélkül**; a jegyzete naprakész. | A `terrain` tesztjei zöldek. A panelházak a játékban jól mutatnak. A 12 helyszín képét (`out/terep/hely12.jpg`) a koordinátor nem nézte át, fotóval egyik sincs összevetve. |
 | Szimuláció | **Nincs elkezdve**, csak a próbaváltozat fut. | A műszerek egy része próbaértéket mutat, ellenvonat nincs, a sorompó mindig nyitva. |
 | Megállók | **Nincs elkezdve**, mindenhol az egyszerű alapváltozat áll. | – |
 
@@ -34,8 +36,8 @@ Az 1. mérföldkő kész. **A 2. mérföldkő félkész**, a 3–5. el sem kezd�
 
 1. **A fülke megvilágítása:** az árnyékos részek legyenek a fotókhoz hasonló világosságúak.
 2. **Teljesítmény:** a szűk hely a képpontshader (`dpr=0.75` mellett 40–50 %-kal rövidebb képkocka). Csökkentés után mérj terheletlen gépen, más munkások nélkül, a teljes vonalon is (`docs/atadas/render.md`).
-3. **Épületek:** tető, ablak, homlokzat, panelházak (`docs/atadas/terep.md`).
-4. **Az út- és járdaréteg az átjárókban a sínek fölé rajzol** (pl. Ostoros út). A vágánytengelytől 2,7 m-en belül ne épüljön út, ott a burkolatot a `track_cross.ts` adja. A `src/world/layers/env/roads.ts`-ben javítandó.
+3. **Épületek:** Palotakertnél sok panelfal ablaktalan, az 1,7 km-nél egy 10 szintes ház nyeregtetős, Örs nagy épületei túl egyszerűek (ezeket az Örs-munkás váltja le). Hiányzik a buszmegálló, a reklámtábla és az állóvíz.
+4. **Mogyoród (17,0 km): nagy betonlap fekszik a vágányokon**, valószínűleg a `src/stations/layer.ts` ideiglenes peronja. Az átjáróknál az út már kimarad a sínek fölül, de ezt képen ellenőrizni kell.
 5. **Fülke:** a hátsó rés javítása (újrasütés kell, `docs/atadas/fulke.md`), a szék, a Knorr-szelep.
 6. **Egérkezelés:** a `src/app/game.ts` már hívja a fülke `pick`, `highlight`, `click`, `drag`, `release` függvényeit, de élőben még senki nem próbálta ki.
 
@@ -45,14 +47,14 @@ Az 1. mérföldkő kész. **A 2. mérföldkő félkész**, a 3–5. el sem kezd�
 - Az MXA utastere barna mintás huzattal és barna kapaszkodókkal készült, mert a H8/H9-es fotókon ez látszik. A kék huzat és sárga kapaszkodó a H5-ös kocsiké.
 - Ütközőbakot az Örs-munkás ne építsen, a pályarétegben kész.
 - A munkavezeték magassága a `net.contactHeight(km)`; az áramszedő ezt követi, ne vedd ki.
-- Az F3-panel és a fényszóró be van kötve a `src/app/game.ts`-be, de képernyőn még senki nem nézte meg.
+- Az F3-panel és a fényszóró be van kötve és képen ellenőrizve (`out/fin/`).
 - Az alapértelmezett dátum 2026-05-20, mert a legtöbb fotó lombos évszakban készült.
 <!-- /ALLAPOT -->
 
 ## Következő lépések
 
 1. **Felmérés.** `git status`, `npx tsc --noEmit`, `npx vitest run`, majd képek a játékból (`npm run -s shot -- spec.json out/mappa`). Állapítsd meg, mi fut és mi törött.
-2. **A 2. mérföldkő befejezése.** Folytasd az öt félbehagyott területet, és indítsd el a hatodikat, amely még nem kezdődött el:
+2. **A 2. mérföldkő befejezése.** **Először a szimulációt indítsd el**, mert az még hiányzik a végigvezethető vonalhoz. Utána jöhet az öt meglévő terület javítása a jegyzeteik alapján:
    - pálya, felsővezeték, átjárók: már csak finomítás és fotó-összevetés (`docs/atadas/palya.md`)
    - MXA külső és utastér: már csak finomítás (`docs/atadas/mxa.md`)
    - vezetőfülke (`docs/atadas/fulke.md`)
