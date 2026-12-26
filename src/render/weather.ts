@@ -7,7 +7,7 @@ export type WeatherKind = 'clear' | 'cloudy' | 'rain' | 'fog';
 export const WEATHER: Record<WeatherKind, { name: string; cover: number; cirrus: number; sun: number; fog: number; rain: number; wet: number }> = {
   clear: { name: 'Derült', cover: 0.48, cirrus: 0.8, sun: 1, fog: 1, rain: 0, wet: 0 },
   cloudy: { name: 'Borult', cover: 1.4, cirrus: 1, sun: 0.1, fog: 2, rain: 0, wet: 0 },
-  rain: { name: 'Eső', cover: 1.5, cirrus: 1, sun: 0.02, fog: 4.5, rain: 1, wet: 1 },
+  rain: { name: 'Eső', cover: 1.5, cirrus: 1, sun: 0.02, fog: 3, rain: 1, wet: 1 },
   fog: { name: 'Köd', cover: 1.5, cirrus: 1, sun: 0.02, fog: 42, rain: 0, wet: 0.35 },
 };
 const N = 2600, BOX = 26, B = BOX.toFixed(1), H = (BOX / 2).toFixed(1);

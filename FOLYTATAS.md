@@ -29,7 +29,7 @@ Az átadási jegyzetek a munkások saját állításai. Ellenőrizd őket tesztt
 | Fény, idő | Derült, borult, eső, köd; éjszakai lámpák javítva; a fényforrások száma nem változhat futás közben |
 | Vonal | Szakaszonkénti növényzet, 36 fontos épület saját homlokzattal (`env/landmarks.ts`) |
 | Hang | `src/app/sound.ts`, magyar bemondás a rendszer hangjával |
-| Mac-alkalmazás | `npm run app` → `release/*.dmg` (arm64, x64), aláírás nélkül |
+| Mac-alkalmazás | `npm run app` → `release/*.dmg` (arm64, x64), ad-hoc aláírással. A `productName` csak ASCII lehet, ékezettel az Electron indításkor összeomlik |
 
 Nyitott: a C szintű homlokzatokhoz fotó; 4K és 01–19 fotó-összevetés; teljes vonalas bench (az `out/.pause-gpu` továbbra is fent van); a Vercelen a 2026-12-26 21:10-es változat fut.
 

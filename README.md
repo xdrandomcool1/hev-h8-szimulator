@@ -8,9 +8,9 @@ A nyomvonal, az utak és az épületek alaprajza OpenStreetMap-adatból készül
 
 ## Telepítés Macre
 
-1. Töltsd le a legfrissebb `.dmg` fájlt a [Releases](../../releases) oldalról (Apple Silicon és Intel).
-2. Nyisd meg, és húzd a **H8 HÉV** ikont az Alkalmazások mappába.
-3. Az alkalmazás nincs Apple-fejlesztői tanúsítvánnyal aláírva. Ha a macOS nem engedi megnyitni: Rendszerbeállítások → Adatvédelem és biztonság → „Megnyitás mindenképp”.
+1. Töltsd le a gépedhez való fájlt a [Releases](../../releases) oldalról: Apple Siliconra (M1 és újabb) az `arm64`, Intel-Macre az `x64` végűt. Hogy melyik géped van: Apple menü → A Mac névjegye.
+2. Nyisd meg, és húzd a **H8 HEV** ikont az Applications mappába.
+3. Az alkalmazás nincs Apple-fejlesztői tanúsítvánnyal aláírva, ezért az első indítást a macOS letiltja. Ilyenkor: Rendszerbeállítások → Adatvédelem és biztonság → „Megnyitás mindenképp”. Ezt gépenként egyszer kell megtenni.
 
 ## Futtatás forrásból
 

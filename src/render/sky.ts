@@ -104,12 +104,14 @@ void main() { float a = (vUv2.x - 0.5) * 2.0 * PI_, b = (vUv2.y - 0.5) * PI_; ve
   private apply(): void {
     const r = this.res!, el = (this.elevation * 180) / Math.PI, dir = Math.max(0, Math.sin(this.elevation)), E = lum(r.sunE) * dir * 0.8 * (0.3 + 0.7 * this.sunCut) + lum(r.skyE) * 1.3;
     // expozíció: a szem/kamera alkalmazkodása; 3,4 fölött inkább a fényeket emeljük, hogy a világító felületek ne égjenek ki
-    const want = 1.62 * (3.4 / (E + 0.0009)) ** 0.62, cap = Math.min(want, 3.0), gain = Math.min(30, (want / cap) ** 0.85); this.exposure = cap; this.u.uGain.value = gain; this.u.uNight.value = this.night;
+    const want = (1.62 - 0.42 * (1 - this.sunCut)) * (3.4 / (E + 0.0009)) ** 0.62, cap = Math.min(want, 3.0), gain = Math.min(30, (want / cap) ** 0.85); this.exposure = cap; this.u.uGain.value = gain; this.u.uNight.value = this.night;
     this.u.uSunE.value.set(...r.sunE); this.u.uSkyE.value.set(...r.skyE);
     const s = el > -2.5 ? smooth(-1.2, 0.6, el) : 0, m = Math.max(...r.sunE, 1e-6); if (s > 0) { this.lightColor.setRGB(r.sunE[0] / m, r.sunE[1] / m, r.sunE[2] / m); this.lightIntensity = m * s * gain * this.sunCut; } else { this.lightColor.setRGB(0.62, 0.76, 1); this.lightIntensity = 0.05 * smooth(-3.5, -9, el); }
     const g = this.u.uGround.value; for (const [i, a] of [0.13, 0.13, 0.085].entries()) g.setComponent(i, (a / Math.PI) * (r.sunE[i] * dir * 0.8 + r.skyE[i]) * gain + 0.006 * this.night);
     // pára: 24 km körüli látótávolság 550 nm-en, a kék jobban szóródik; színe a horizonté
     const n = this.night; const fm = this.fogMul; ATM[0] = 1.18e-4 * fm; ATM[1] = 1.5e-4 * (1 + (fm - 1) * 0.8); ATM[2] = 2.05e-4 * (1 + (fm - 1) * 0.6); ATM[3] = 1; for (let k = 0; k < 4; k++) for (let q = 0; q < 3; q++) ATM[4 + k * 4 + q] = r.horizon[k][q] * gain * (k === 3 ? 0.8 : 1) + (k === 0 ? [0.024, 0.021, 0.02][q] * n : 0);
+    // zárt felhőzetnél a pára színe az egyenletes szürke égé (ugyanaz a képlet, mint a shaderben), nem a derült horizonté
+    const oc = Math.min(1, this.u.uCloud.value.z * 2); if (oc > 0) { const ov = [0, 1, 2].map((q) => (r.skyE[q] * 0.34 + r.sunE[q] * 0.055) * 0.62 * gain), g0 = lum(ov); for (let q = 0; q < 3; q++) { const c = g0 + (ov[q] - g0) * 0.35 + 0.02 * n; ATM[4 + q] += (c - ATM[4 + q]) * oc; for (let k = 1; k < 4; k++) ATM[4 + k * 4 + q] *= 1 - oc; } }
     const l = Math.hypot(this.sunDir.x, this.sunDir.z) || 1; ATM[20] = this.sunDir.x / l; ATM[22] = this.sunDir.z / l; ATM[23] = 1100; HEV.hevNight.value = this.night; HEV.hevSun.value.copy(this.sunDir);
   }
   get ready(): boolean { return this.has && !this.busy && !this.envDirty; }

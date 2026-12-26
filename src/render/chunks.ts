@@ -174,10 +174,15 @@ uniform float hevLit;
 }
 // Eső után: a felfelé néző felületek sötétebbek és tükrözőbbek, foltokban. A fülke saját anyagot használ, azt nem érinti.
 C.lights_physical_pars_fragment = 'uniform float hevWet;\n' + C.lights_physical_pars_fragment;
-C.lights_physical_fragment = /* glsl */ `if ( hevWet > 0.01 ) {
+C.lights_physical_fragment = /* glsl */ `
+#ifdef USE_ALPHATEST
+	diffuseColor.rgb *= 1.0 - hevWet * 0.28; // lomb, fű: csak sötétebb, a tükröződése deresnek látszana
+#else
+if ( hevWet > 0.01 ) {
 	float hevUp = smoothstep( 0.35, 0.9, dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
-	diffuseColor.rgb *= 1.0 - hevWet * mix( 0.16, 0.42, hevUp ); roughnessFactor = mix( roughnessFactor, max( 0.09, roughnessFactor * 0.3 ), hevWet * hevUp );
+	diffuseColor.rgb *= 1.0 - hevWet * mix( 0.18, 0.4, hevUp ); roughnessFactor = mix( roughnessFactor, max( 0.24, roughnessFactor * 0.52 ), hevWet * hevUp );
 }
+#endif
 ` + C.lights_physical_fragment;
 // A pára és az éjszaka uniformja minden beépített anyagban. A Float32Array-t a three hivatkozásként másolja, ezért elég egy helyen írni.
 for (const k of Object.keys(ShaderLib)) {

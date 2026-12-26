@@ -39,7 +39,7 @@
   "description": "H8 HÉV vezetőállás-szimulátor",
   "build": {
     "appId": "hu.hev.h8szimulator",
-    "productName": "H8 HÉV",
+    "productName": "H8 HEV",
     "directories": {
       "output": "release",
       "buildResources": "desktop"
