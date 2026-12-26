@@ -89,7 +89,7 @@ export class CabView {
     if (L.sun) { V1.copy(L.sun.position).sub(L.sun.target.position).normalize(); u.uSunDir.value.copy(V1).applyMatrix3(u.uToCab.value).normalize(); u.uSun.value.copy(L.sun.color).multiplyScalar(L.sun.intensity); }
     u.uSunOn.value = L.sun && L.sun.intensity > 1e-3 && V1.y > -0.02 ? 1 : 0; if (!u.uSunOn.value) u.uSun.value.setRGB(0, 0, 0);
     if (L.hemi.length || L.amb.length) { u.uSky.value.setRGB(0, 0, 0); u.uGround.value.setRGB(0, 0, 0); for (const h of L.hemi) { u.uSky.value.add(C1.copy(h.color).multiplyScalar(h.intensity)); u.uGround.value.add(C1.copy(h.groundColor).multiplyScalar(h.intensity)); } for (const h of L.amb) { C1.copy(h.color).multiplyScalar(h.intensity); u.uSky.value.add(C1); u.uGround.value.add(C1); } }
-    u.uCabLamp.value.setRGB(0.9, 0.84, 0.70).multiplyScalar(this.cabLight); const lum = u.uSky.value.g + u.uSun.value.g * 0.1; u.uInstr.value = this.instr * (0.16 + 0.34 * Math.min(1, lum)); const k = 0.35 + 0.65 * Math.min(1, lum / 0.6); this.dispMat.color.setScalar(k);
+    u.uCabLamp.value.setRGB(0.9, 0.84, 0.70).multiplyScalar(this.cabLight); const lum = u.uSky.value.g + u.uSun.value.g * 0.1; u.uInstr.value = this.instr * (0.62 - 0.12 * Math.min(1, lum)); const k = 0.35 + 0.65 * Math.min(1, lum / 0.6); this.dispMat.color.setScalar(k);
   }
   /** Napárnyék a fülke saját keretében: csak akkor fut, ha a napirány vagy egy kezelőszerv elmozdult. */
   private sunShadow(r: WebGLRenderer): void {

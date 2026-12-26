@@ -54,8 +54,8 @@ export function trees(i: LayerInput): void {
   }
   // kertek a házak körül
   for (const B of e.buildingsIn(x0 - 20, y0 - 20, x1 + 20, y1 + 20)) {
-    if (B.area < 45 || B.area > 420) continue; const r = rng(hash(B.id, 3)), n = 2 + Math.floor(r() * 4);
-    for (let j = 0; j < n; j++) { const a = r() * 6.283, d = Math.sqrt(B.area) * 0.6 + 2.5 + r() * 10, x = B.cx + Math.cos(a) * d, y = B.cy + Math.sin(a) * d, q = r(), sp = q < 0.34 ? 'env_maple' : q < 0.5 ? 'env_spruce' : q < 0.58 ? 'env_chestnut' : q < 0.66 ? 'env_acacia' : 'env_bush', h = sp === 'env_bush' ? 1 + r() * 1.6 : sp === 'env_spruce' ? 4 + r() * 9 : 3.5 + r() * 5; if (free(x, y, h, sp === 'env_bush' ? 0.9 : 2)) put(sp, x, y, h, r); }
+    if (B.area < 45 || B.area > 420) continue; const r = rng(hash(B.id, 3)), n = 4 + Math.floor(r() * 6);
+    for (let j = 0; j < n; j++) { const a = r() * 6.283, d = Math.sqrt(B.area) * 0.6 + 2.5 + r() * 14, x = B.cx + Math.cos(a) * d, y = B.cy + Math.sin(a) * d, q = r(), sp = q < 0.34 ? 'env_maple' : q < 0.5 ? 'env_spruce' : q < 0.58 ? 'env_chestnut' : q < 0.66 ? 'env_acacia' : 'env_bush', h = sp === 'env_bush' ? 1 + r() * 1.6 : sp === 'env_spruce' ? 4 + r() * 9 : 3.5 + r() * 5; if (free(x, y, h, sp === 'env_bush' ? 0.9 : 2)) put(sp, x, y, h, r); }
   }
   tufts(i, e, paved);
 }

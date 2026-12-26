@@ -9,6 +9,9 @@ import { planar, tbox, tcyl, tq, tqm } from './tb.ts';
 import { hash, rng } from '../../../core/rng.ts';
 import { ShapeUtils, Vector2 } from 'three';
 
+/** a vágánytengelytől ennyire nincs útburkolat */
+const GAP = 2.7;
+const cutTrack = (e: Env, r: Road, k: number): boolean => { for (let j = 0; j <= 4; j++) if (e.dTrack(r.x[k] + ((r.x[k + 1] - r.x[k]) * j) / 4, r.y[k] + ((r.y[k + 1] - r.y[k]) * j) / 4, 10, true) < GAP + 1) return true; return false; };
 export const lift = (r: Road): number => 0.015 + r.c.rank * 0.0035;
 interface Edges { lx: number[]; ly: number[]; lh: number[]; rx: number[]; ry: number[]; rh: number[] }
 const EDGE = new WeakMap<Road, Edges>();
@@ -61,6 +64,8 @@ export function roads(i: LayerInput): void {
     for (let k = 0; k < r.x.length - 1; k++) {
       if (!own((r.x[k] + r.x[k + 1]) / 2, (r.y[k] + r.y[k + 1]) / 2)) continue; const A = V(E.rx[k], E.ry[k], E.rh[k] + z), B = V(E.rx[k + 1], E.ry[k + 1], E.rh[k + 1] + z), C = V(E.lx[k + 1], E.ly[k + 1], E.lh[k + 1] + z), D = V(E.lx[k], E.ly[k], E.lh[k] + z);
       if (r.c.rank === 1 && r.way.t.highway === 'steps') { steps(i, r, k); continue; }
+      // átjáróban a vágánytengelytől GAP-en belül a pálya-réteg (track_cross.ts) adja a burkolatot
+      if (!r.bridge && cutTrack(e, r, k)) { const m = Math.ceil((r.s[k + 1] - r.s[k]) / 0.4), lp = (p: V3, q: V3, t: number): V3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; for (let j = 0; j < m; j++) { const t0 = j / m, t1 = (j + 1) / m, q = [lp(A, B, t0), lp(A, B, t1), lp(D, C, t1), lp(D, C, t0)]; if (e.dTrack(ox + (q[0][0] + q[2][0]) / 2, oy - (q[0][2] + q[2][2]) / 2, 10, true) < GAP) continue; const w = planar(r.tex, q.map((p) => p[0]), q.map((p) => p[2])), v = q.map((p, i) => b.vert(p, [0, 1, 0], w[i][0], w[i][1])); b.idx(v[0], v[1], v[2]); b.idx(v[0], v[2], v[3]); } continue; }
       const L = r.s[k + 1] - r.s[k], ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], wx = D[0] - A[0], wy = D[1] - A[1], wz = D[2] - A[2]; let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
       const uv: [number, number][] = brick ? [[0, 0], [L / T, 0], [L / T, (2 * r.hw) / T], [0, (2 * r.hw) / T]].map(([u, v]) => [bu + 1 + u + ((r.s[k] / T) % 1), bv + 1 + v]) : planar(r.tex, [A[0], B[0], C[0], D[0]], [A[2], B[2], C[2], D[2]]), n: V3 = [nx, ny, nz];
       const a = b.vert(A, n, ...uv[0]), c = b.vert(B, n, ...uv[1]), d = b.vert(C, n, ...uv[2]), f = b.vert(D, n, ...uv[3]); b.idx(a, c, d); b.idx(a, d, f);
@@ -69,7 +74,7 @@ export function roads(i: LayerInput): void {
   // csomóponti sarkok és hézagok
   for (const f of F) { if (!own(f.px, f.py)) continue; b.use('env_road', [0, 1300], false).color(0.95); const P: P2[] = [[f.px, f.py], ...f.pts], o = offAt(e, f.px, f.py); fan(f.tex, P, P.map(([x, y]) => net.base(x, y) + o + f.lift)); }
   b.use('env_road', [0, 1300], false).color(0.95);
-  for (const nd of nodesIn(e, x0, y0, x1, y1)) { let big: Road | null = null, ends = 0; for (const { road: r } of nd.arms) { if (r.tunnel || r.bridge) continue; ends++; if (!big || r.hw < big.hw) big = r; } if (!big || ends < 2 || big.way.t.highway === 'steps') continue; const w = big.hw, h = off(nd), P: P2[] = [], z = lift(big) - 0.002; for (let k = 0; k < 10; k++) P.push([nd.x + Math.cos((k * Math.PI) / 5) * w, nd.y + Math.sin((k * Math.PI) / 5) * w]); fan(big.tex, P, P.map(([x, y]) => net.base(x, y) + h + z)); }
+  for (const nd of nodesIn(e, x0, y0, x1, y1)) { let big: Road | null = null, ends = 0; for (const { road: r } of nd.arms) { if (r.tunnel || r.bridge) continue; ends++; if (!big || r.hw < big.hw) big = r; } if (!big || ends < 2 || big.way.t.highway === 'steps' || e.dTrack(nd.x, nd.y, 10, true) < GAP + big.hw) continue; const w = big.hw, h = off(nd), P: P2[] = [], z = lift(big) - 0.002; for (let k = 0; k < 10; k++) P.push([nd.x + Math.cos((k * Math.PI) / 5) * w, nd.y + Math.sin((k * Math.PI) / 5) * w]); fan(big.tex, P, P.map(([x, y]) => net.base(x, y) + h + z)); }
 
   // --- szegély, járda, padkafal ---
   for (const r of R) {
@@ -80,7 +85,7 @@ export function roads(i: LayerInput): void {
         if (!own((r.x[k] + r.x[k + 1]) / 2, (r.y[k] + r.y[k + 1]) / 2)) continue; const dx = X[k + 1] - X[k], dy = Y[k + 1] - Y[k], L = Math.hypot(dx, dy); if (L < 0.05) continue; const nx = (-dy / L) * sg, ny = (dx / L) * sg;
         // a burkolat széle alatti rés lezárása (töltés, átjáró)
         const g0 = e.surf(X[k] + nx * 0.5, Y[k] + ny * 0.5), g1 = e.surf(X[k + 1] + nx * 0.5, Y[k + 1] + ny * 0.5), z = lift(r);
-        if (Math.max(H[k] - g0, H[k + 1] - g1) > 0.16) { b.use('env_road', [0, 700], false).color(0.8); const lo = Math.min(g0 - H[k], g1 - H[k + 1], -0.2) - 0.25, a = V(X[k], Y[k], H[k] + lo), c = V(X[k + 1], Y[k + 1], H[k + 1] + lo), d = V(X[k + 1], Y[k + 1], H[k + 1] + z), f = V(X[k], Y[k], H[k] + z); if (left) tqm(b, 'concrete', c, a, f, d); else tqm(b, 'concrete', a, c, d, f); }
+        if (Math.max(H[k] - g0, H[k + 1] - g1) > 0.16 && !cutTrack(e, r, k)) { b.use('env_road', [0, 700], false).color(0.8); const lo = Math.min(g0 - H[k], g1 - H[k + 1], -0.2) - 0.25, a = V(X[k], Y[k], H[k] + lo), c = V(X[k + 1], Y[k + 1], H[k + 1] + lo), d = V(X[k + 1], Y[k + 1], H[k + 1] + z), f = V(X[k], Y[k], H[k] + z); if (left) tqm(b, 'concrete', c, a, f, d); else tqm(b, 'concrete', a, c, d, f); }
         if (!r.kerb) continue;
         const n = Math.max(1, Math.round(L / 2)); let st = -1; const ok = (t: number) => { const s = r.s[k] + (r.s[k + 1] - r.s[k]) * t, x = X[k] + dx * t + nx * 0.2, y = Y[k] + dy * t + ny * 0.2; return !trim.some(([p, q]) => s > p && s < q) && !blocked(x, y, r, 4) && e.dTrack(x, y, 10) > 3.4; };
         for (let m = 0; m <= n; m++) { const good = m < n && ok((m + 0.5) / n); if (good && st < 0) st = m; if (!good && st >= 0) { kerb(i, [X[k] + (dx * st) / n, Y[k] + (dy * st) / n, H[k] + ((H[k + 1] - H[k]) * st) / n], [X[k] + (dx * m) / n, Y[k] + (dy * m) / n, H[k] + ((H[k + 1] - H[k]) * m) / n], nx, ny, walk, left); st = -1; } }

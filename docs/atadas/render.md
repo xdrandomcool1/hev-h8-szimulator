@@ -1,6 +1,6 @@
 # Átadás: megjelenítés (`render`)
 
-Állapot: 2026-12-26 kb. 19:30. A teljes új megjelenítő bekötve és fut. Van első mérés, és az **NEM teljesíti a célt** (lásd Mért számok); az elfogadási feltételek nincsenek igazolva.
+Állapot: 2026-12-26 kb. 19:35, lezárva. A teljes új megjelenítő bekötve és fut. Félbehagyott módosítás nincs. Van mérés, és az **NEM teljesíti a célt** (lásd Mért számok); az elfogadási feltételek nincsenek igazolva.
 
 ## Kész (kód megvan)
 - `src/render/pbr.ts` (`tiledStandard`, `foliage`, `glass`, `wire`), `textures.ts`, `shared.ts`, `tools/tex/lib.ts`, minta `tools/tex/render.ts` → `public/tex/render/`. Leírás: `docs/ANYAGOK.md`.
@@ -15,7 +15,7 @@
 
 ## Nincs kész
 1. A GPU-idő leszorítása (ez a legfontosabb).
-2. `docs/TELJESITMENY.md` nem létezik (`tests/render.test.ts` kész).
+2. `docs/TELJESITMENY.md` csak részszakaszt tartalmaz; a teljes vonal (`--full`, `--real`) nincs mérve.
 3. Az első képsor alapján nappal és a fülke túl sötét volt; az expozíció azóta 0,62 → 1,3 (`sky.ts apply`), környezeti fény 1,35. Az új képeket megnéztem (dél, este, éjjel, `out/render/*.png`): nappal és a fülke már jól látszik; referenciafotóval NEM vetettem össze, reggeli kép nincs. Vágás ~0,4 ms.
 
 ## Bekötendő a `src/app/game.ts`-be
@@ -32,7 +32,9 @@
 ## Következő lépések
 1. Képek összevetése a referenciafotókkal, reggeli kép. 2. GPU-idő csökkentése, változónként mérve: `?dpr=1`, `?q=low`, MSAA 2, árnyékszűrő 9 → 4 minta, `stochastic` csak közelre, lámpaciklus nappal. 3. Bench újra, majd `--full` mindkét nézettel. 4. Teszt, TELJESITMENY.md.
 
-## Mért számok (2592×1675, `synth=1`, közben más munkások futottak, 1 perces terhelés 14–15 → torzít)
+**Érvényes, árnyékos mérés: `docs/TELJESITMENY.md`** (munkaidő medián / p95: fülke 17,5 / 20,5 ms, külső 15,7 / 21,0 ms; 25 ms feletti köz 93/1659 és 77/1814; csúcs 163 hívás, 1,24 M háromszög; 0,6–1,1 km, `synth=3`, terhelés 12–20). Az ottani GPU-időzítő ellentmondásos.
+
+## Mért számok (korábbi, 2592×1675, `synth=1`, közben más munkások futottak, 1 perces terhelés 14–15 → torzít)
 | Mérés | medián | p95 | p99 | max (ms) |
 |---|---|---|---|---|
 | fülke, 0–1,2 km, 60 km/h, munka | 15,6 | 20,4 | 23,5 | 732 |

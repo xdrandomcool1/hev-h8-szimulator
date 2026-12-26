@@ -7,6 +7,8 @@ import { loadMainData, type MainData } from '../world/loadData.ts';
 import '../render/library.ts';
 import { DynamicSet } from '../render/dynamic.ts';
 import { WorldView } from '../render/view.ts';
+import { PerfPanel } from '../render/perfPanel.ts';
+import { headlightFrom } from '../render/lights.ts';
 import { TrainView, loadTrainAssets } from '../vehicle/train.ts';
 import { CabView, loadCabAssets } from '../cab/cab.ts';
 import { createSimulation } from '../sim/simulation.ts';
@@ -27,7 +29,7 @@ export class Game {
   yaw = 0; pitch = 0; zoom = 1; dist = 28; free: FreeCam | null = null; frameTimes: number[] = []; readonly ui: Ui;
   /** hangok és egyéb figyelők */
   readonly listeners: ((e: SimEvent) => void)[] = [];
-  private canvas: HTMLCanvasElement; private others = new Map<string, TrainView>(); private dyn!: DynamicSet; private timetable: unknown; private held = new Set<string>(); private hover: ControlId | null = null; private grab: { id: ControlId; moved: number } | null = null; private opts!: StartOptions; private ptr = { x: 0, y: 0, dirty: false };
+  private canvas: HTMLCanvasElement; private others = new Map<string, TrainView>(); private dyn!: DynamicSet; private perf!: PerfPanel; private timetable: unknown; private held = new Set<string>(); private hover: ControlId | null = null; private grab: { id: ControlId; moved: number } | null = null; private opts!: StartOptions; private ptr = { x: 0, y: 0, dirty: false };
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement) { this.canvas = canvas; this.ui = new Ui(ui); }
 
   async start(): Promise<void> {
@@ -37,6 +39,7 @@ export class Game {
     this.timetable = await fetch(this.data.base + 'timetable.json').then((r) => r.json());
     this.view = new WorldView(this.canvas, this.data.net, this.data.base, { pixelRatio: paramNum('dpr', Math.min(devicePixelRatio, 1.5)), chunkRadius: paramNum('radius', 3000), layers: param('layers') ? param('layers').split(',') : undefined });
     this.dyn = new DynamicSet(this.view.root, this.data);
+    this.perf = new PerfPanel(this.view); this.onPerf = () => this.perf.toggle();
     const dir = param('dir', 'out') as TrackId;
     this.run({ dir, station: paramNum('station', dir === 'in' ? 19 : 0), units: paramNum('units', 1) as 1 | 2, livery: param('livery', 'turquoise') as 'dark' | 'turquoise', timeOfDay: paramNum('time', 14) * 3600, day: param('day', 'weekday') as StartOptions['day'], auto: flag('auto') });
     this.mode = param('view', 'cab') as CamMode; await this.view.init(); this.ui.loading(null); this.bind();
@@ -61,7 +64,9 @@ export class Game {
     const seen = new Set<string>();
     for (const p of this.sim.traffic) { seen.add(p.id); let v = this.others.get(p.id); if (!v) { v = new TrainView(this.data.net, p); this.others.set(p.id, v); this.view.root.add(v.root); } v.update(p, dt); }
     for (const [id, v] of this.others) if (!seen.has(id)) { v.dispose(); this.others.delete(id); }
-    this.moveFree(1 / 60); this.placeCamera(); this.pointAt(); this.dyn.update(this.view.eye, dt, this.sim); this.view.render(); this.ui.update(this.sim, this.data.stations, performance.now());
+    this.moveFree(1 / 60); this.placeCamera(); this.pointAt(); this.dyn.update(this.view.eye, dt, this.sim);
+    const hl = this.view.lamps.headlight; hl.on = [0, 0.4, 1][this.sim.player.headlight]; headlightFrom(this.train.leadCar, hl);
+    this.view.render(); this.perf.update(); this.ui.update(this.sim, this.data.stations, performance.now());
   }
 
   // --- kamera ---

@@ -7,10 +7,18 @@
 - Futó kód: `src/cab/cab.ts` (CabView), `assets.ts` (betöltés), `material.ts` (egy PBR-shader mindenre, üveg, analitikus tükör), `logic.ts` (kattintás/húzás), `display.ts` (kijelzők). `tsc` a `src/cab`-ra hibátlan volt az utolsó futáskor.
 - Önálló néző: `tools/cab/test.html`, `viewer.ts`, `shot.ts`.
 
-## Félbehagyva / NEM ellenőrzött
-- A CabView fut a játékban és az önálló nézőben is, a shaderek lefordulnak (képek: `out/fulke/jatek_elore.png`, `osszevet_2023.jpg`, `osszevet_2011.jpg`). Saját keret: 5 rajzolási hívás, 52 ezer háromszög.
-- `docs/FULKE.md` és `tests/cab.test.ts` nincs meg. Összevető kép nincs, javítókör: 0 az 5-ből.
-- A felhős/fás/tetős árnyék a fülkébe nem jut be: csak a saját napárnyéktérkép él.
+- Teszt: `tests/cab.test.ts` (8/8 zöld), leírás: `docs/FULKE.md`. Képek (`out/fulke/`): `jatek_elore.png`, `jatek_pult.png` (a játékból, nappal), `osszevet_2023.jpg`, `osszevet_2011.jpg` (fotó | modell), `nezetek.jpg` (6 nézet az önálló nézőből).
+
+## Félbehagyva, ismert hibák
+- **Átlátszó rés az ajtófülke két oldalán** (`nezetek.jpg`, hátranézet): a `cab.py` `shell()` részében a DX0/DX1 oldallapok rossz irányba néznek. Javítás: `orient(quad(...), (.2, 1.9, -7.5))`, majd újrasütés. Még nincs benne a kódban.
+- Négy javítókör volt, az ötödik nincs meg. Az összevető képek háttere az önálló néző egyszerű tája, nem a játéké.
+- `hover()` a képernyőképes próbán nem talált semmit (a célpont vaktában volt felvéve); a `pick` a tesztben jó. A kiemelés képpel nincs igazolva.
+- A `game.ts` még nem hívja a pick/hover/click/drag/release függvényeket.
+- 2023-as képhez: a KK-kapcsolók díszletállása eltér, a szék kisebb és másfelé fordul, a taburett nem hámlik, az irattartó sötétebb.
+- 2011-es képhez: a billenők kevésbé emelkednek ki, a lámpák fölötti táblák üresek, a szelep és a csövek sötétek, a mikrofon rövidebb.
+- Felhő, fa, állomástető árnyéka nem jut be a fülkébe. A tükör peront és más vonatot nem mutat.
+- Lehetséges kettőzés: egy korábbi játékbeli képen két ablaktörlő látszott (a jármű-munkásé is), a későbbin egy.
+- Éjszakai kép csak az önálló nézőből van, a játékból nincs. Képkockaidő nincs mérve.
 
 ## Illesztett kamerák és méretek (kocsi kerete, m)
 - 2023 (1280×960): hely (−1,280; 2,140; −8,329), yaw/pitch/roll 92,86/−32,94/3,49°, f 502 px, vfov 87,4°, rms 2,3 px. A KK-lapokra 55–58 mm jött ki, pedig a méretük szabad volt.
@@ -19,15 +27,17 @@
 - Bal pult: x −1,30…−0,575, z-ig −8,222. Középső és jobb fedél 15,1°-ban lejt a vezető felé, töréséle z −8,62; elejük z −8,170 és −8,326; jobb fedél x −0,29…0,283. Rolórudak x ±0,374. Hátfal kb. z −7,65, középen ajtófülke.
 
 ## Következő lépések
-1. `node tools/cab/shot.ts` → képek megnézése, shaderhibák javítása (a konzolt a script kiírja).
-2. Ugyanez a játékban: `node tools/cab/specs.mjs`, majd `npm run -s shot -- out/fulke/vezet.json out/fulke --w 1400 --h 900 --q "station=14&radius=1200"`.
-3. `m23.png` és `m11.png` egymás mellé a `p23.jpg` / `p11.jpg` képpel, javítókörök.
-4. Geometriamódosítás után újrasütés (lent), különben elcsúszik a fénytérkép. 5. Teszt, `docs/FULKE.md`.
+1. Az ajtófülke rése (fent), majd `cab.py -- --samples 64` (2–3 perc) és `node tools/cab/shot.ts hatra,ej,hover`.
+2. A koordinátornál: egérkezelés bekötése a `game.ts`-be (`docs/FULKE.md` eleje).
+3. A két összevető kép eltérései, minden geometriamódosítás után újrasütéssel, különben elcsúszik a fénytérkép.
+4. `material.ts`: a `nap1` árnyékfokozat mintavétele, hogy a fák árnyéka átfusson a pulton.
 
 ## Tanulságok
 - A középső fedél NEM vízszintes: vízszintesnek véve a két fotó ellentmondott egymásnak, közös döntött síkkal egyezik.
 - A `sharp` nyers képet fájlnévből nem olvas, csak pufferből (`tools/cab/encode.mjs`). A sütés CPU-n ~3 perc (96 minta).
 - A megjelenítő három `nap0..2` irányfényt használ: a three fényhurkával háromszoros lenne a Nap, ezért a fülke saját fényszámítást végez.
+- A `lights_fragment_begin` cseréjével a `material.dfg` is elveszett, ettől feketék lettek a fémek; ezért a `LIGHT_HEAD` megtartja a three eredeti blokkjának elejét.
+- A sütést ne szakítsd meg: előbb a `light.webp`, utána a `cab.bin` íródik, a kettő csak együtt jó.
 - Élő tükörhöz a megjelenítőben külön vágási menet kellene (`render/batch.ts`), ezért analitikus a tükörkép.
 - A kezelőszervek egérfelirata nem a fotóról jön, hanem a `CONTROLS`-ból.
 

@@ -11,7 +11,7 @@
 - **Növényzet**: KÉSZ első változat: `src/render/mdl/envTrees.ts` (7 faj/bokor, 2 LOD + közös `env_canopy` gomoly), `env/trees.ts` (elhelyezés, fű). Hátravan: fajok és sűrűség fotó szerinti hangolása, távoli erdő a 300 m-es sávon túl, a fűcsomók túl élénkek/ritkák.
 - **Épületek**: KÉSZ első változat: `env/buildings.ts` (`style` = típus szerinti szabályok, `bay` = mélyített nyílás 72 m-ig, `split` = L/T alaprajz téglalapokra, `roof`, templomtorony, kémény). Hátravan: fotó szerinti szín/magasság-hangolás, üzletnevek (`signs`), panel-loggia mélysége. `SKIP_BUILDINGS` (layers/buildings.ts) és `src/stations/overrides.ts` megvan; a vágánytengelyhez 3 m-nél közelebb nyúló épületet a réteg kihagyja (658672141, 849300780, 1073411798, 1240693355, 1258945340, 458862458): ezek a megállókéi.
 - **Berendezés**: első változat: `env/props.ts` (kerítés, fal, sövény, lámpa, villanyoszlop + vezeték, távvezeték, parkoló autó, patak) és `src/render/mdl/envProps.ts` (env_lamp, env_pole, env_tower, env_car, env_van); réteg neve `props` (vegetation.ts). Hiányzik: buszmegálló, reklámtábla, állóvizek, a patakmeder mélyítése, mozgó forgalom nincs.
-- `tests/terrain.test.ts` megvan (NaN, darabhatár, fa a vágányon/úton/épületben, épület a vágányon). Távoli erdő-sziluett és települések: nincs, csak a globális terep színe.
+- `tests/terrain.test.ts` megvan (NaN, darabhatár, fa a vágányon/úton/épületben, épület a vágányon). Távoli erdőfalak és házcsoportok: `env/far.ts` (réteg: `fartrees`, global), első változat, képen ellenőrizendő (`out/terep/s5.json`).
 - A Körvasút (km 1480) acél rácsos hídja a HÉV felett nincs; egyeztetni kell a pálya-munkással.
 
 ## Ismert hibák, kockázatok
@@ -20,7 +20,7 @@
 - Legrosszabb darab: a11_3 (Cinkota kocsiszín) terep 336 ms, utak a32_20: 45 ms; terep összesen 2,69 M háromszög a teljes vonalon.
 
 ## Következő lépések
-1. A `props` réteg képi ellenőrzése (`out/terep/s4.json`). 2. Buszmegálló, reklámtábla, tavak. 3. Távoli erdő, települések. 4. A darabidő ellenőrzése 700 ms-re. 5. 12 helyszín (0,3; 1,7; 4,0; 5,7; 7,5; 9,0; 11,5; 15,0; 17,0; 18,9; 21,0; 23,6 km) vezetőszemből és 40 m-ről, összevetés fotóval, keretmérés.
+1. A `props` réteg képi ellenőrzése (`out/terep/s4.json`). 2. Buszmegálló, reklámtábla, tavak. 3. Távoli táj hangolása. 4. A darabidő ellenőrzése 700 ms-re. 5. 12 helyszín (0,3; 1,7; 4,0; 5,7; 7,5; 9,0; 11,5; 15,0; 17,0; 18,9; 21,0; 23,6 km) vezetőszemből és 40 m-ről, összevetés fotóval, keretmérés.
 
 ## Tanulságok
 - Az `env_*` UV egész része a réteg: `u = (id % 8)·256 + 1 + csempe`; egy quad nem léphet ki a 256-os tartományból, ezért quadonként külön csúcs és `planar()` eltolás kell.
