@@ -1,5 +1,26 @@
 # Teljesítmény
 
+## Mac-alkalmazás, 1.1.0 (2026-12-26 éjjel, M1 Pro, 1512×841-es ablak, 1,5-ös képpontarány, magas minőség, 17:00, automata vezető)
+
+DMG-ből telepített alkalmazás, látható ablak. Helyenként kb. 4 másodperces minta, nem teljes vonalas mérés; a képkockaidő a kijelző 120 Hz-es ütemét is tartalmazza.
+
+| Hely | sebesség | medián | p95 | p99 | hívás | háromszög |
+|---|---|---|---|---|---|---|
+| Örs után | 29 km/h | 8,3 | 10,1 | 10,5 ms | 148 | 1,00 M |
+| Sashalom után | 50 | 8,3 | 10,3 | 229 * | 129 | 0,86 M |
+| Mátyásföld alsó után | 59 | 8,7 | 10,1 | 11,9 | 140 | 0,84 M |
+| Ilonatelep után | 40 | 8,3 | 9,7 | 10,1 | 149 | 0,73 M |
+| Zsófialiget után | 59 | 8,3 | 9,8 | 23,3 | 158 | 0,69 M |
+| Szilasliget után | 49 | 8,3 | 10,3 | 85 * | 125 | 0,62 M |
+| Szentjakab után | 59 | 9,8 | 11,1 | 12,4 | 116 | 0,52 M |
+| Szabadság tér után | 39 | 8,3 | 9,6 | 10,0 | 223 | 0,78 M |
+
+\* áthelyezés utáni betöltés. Folyamatos menetben (Kerepes után, 33 s, 3557 képkocka) két hosszabb képkocka volt, 48 és 106 ms, új pályaszakasz betöltésekor; az oka nincs feltárva (a saját JS-idő közben 1 ms).
+
+**Nyitott:** a `PROMPT.md` szerinti teljes vonalas, 1728×1117-es `npm run bench` továbbra sem futott. A GPU-tárak (4,6 M csúcs, 9,8 M index, 1792 példánysor) a teljes vonalon mért legnagyobb igényhez igazodnak; ha sűrűbb lesz a világ, újra kell mérni, különben hiányzó fák vagy akadás lesz belőle.
+
+## Korábbi mérés (Grok-kör)
+
 **Állapot: a cél (p95 ≤ 16,7 ms munka, p99 ≤ 20 ms, teljes vonal, 1728×1117, dpr 1,5) NEM teljesül, és a teljes vonal (`--full`) továbbra sem futott.** A rövid szakasz p95-e a javítás után is 16,7 ms fölött van, ezért a teljes vonalas mérést nem indítottam.
 
 `npm run bench -- --from 0.6 --to 1.1 --view both --q "synth=3"`, látható ablak, 2592×1675 (dpr 1,5), magas minőség, 60 km/h, 2026-12-26 20:17–20:19, M1 Pro. Terhelés 7,3→6,8 (fülke) és 6,8→7,7 (külső). A GPU-időzítő továbbra is ellentmondásos (medián nagyobb, mint a munka), döntésre nem használtam.
