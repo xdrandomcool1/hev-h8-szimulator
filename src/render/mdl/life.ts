@@ -18,24 +18,6 @@ class Geo {
 }
 const W: V3 = [1, 1, 1];
 
-/** Kb. 1,72 m-es ember. aLimb = [csuklómagasság, lengésirány, erősség] a járáshoz. */
-export function personGeometry(): BufferGeometry {
-  const g = new Geo();
-  for (const s of [-1, 1]) {
-    const x = s * 0.092, L: V3 = [0.88, s, 1];
-    g.loft([[0.06, 0.046, 0.052, x, 0.01], [0.28, 0.058, 0.066, x, 0.012], [0.46, 0.058, 0.064, x, 0], [0.7, 0.078, 0.086, x, 0], [0.9, 0.088, 0.1, x, 0]], 8, W, 1, L);
-    g.loft([[0, 0.05, 0.13, x, -0.045], [0.05, 0.05, 0.128, x, -0.045], [0.1, 0.044, 0.07, x, 0]], 8, W, 4, L);
-    const A: V3 = [1.38, -s, 0.75], ax = s * 0.212;
-    g.loft([[0.86, 0.034, 0.04, ax * 1.06, -0.03], [1.1, 0.042, 0.046, ax * 1.04, 0], [1.3, 0.05, 0.056, ax, 0], [1.42, 0.046, 0.054, ax * 0.88, 0]], 7, W, 0, A);
-    g.loft([[0.74, 0.02, 0.036, ax * 1.06, -0.045], [0.8, 0.028, 0.044, ax * 1.06, -0.04], [0.87, 0.026, 0.032, ax * 1.06, -0.03]], 6, W, 2, A);
-  }
-  g.loft([[0.84, 0.165, 0.115, 0, 0], [0.98, 0.158, 0.11, 0, 0], [1.16, 0.172, 0.112, 0, 0], [1.32, 0.196, 0.112, 0, 0], [1.42, 0.165, 0.09, 0, 0.004], [1.47, 0.07, 0.066, 0, 0.004]], 12, W, 0);
-  g.loft([[1.44, 0.05, 0.054, 0, 0.004], [1.53, 0.048, 0.052, 0, -0.004]], 8, W, 2);
-  g.loft([[1.5, 0.036, 0.05, 0, -0.018], [1.54, 0.062, 0.076, 0, -0.012], [1.61, 0.074, 0.09, 0, -0.006], [1.67, 0.071, 0.086, 0, 0], [1.71, 0.046, 0.058, 0, 0.004]], 10, W, 2);
-  g.loft([[1.57, 0.072, 0.05, 0, 0.052], [1.63, 0.08, 0.08, 0, 0.024], [1.69, 0.076, 0.088, 0, 0.012], [1.735, 0.044, 0.054, 0, 0.012]], 10, W, 3);
-  return g.build(true);
-}
-
 /** Oldalprofil (z előre negatív, y, félszélesség) sorozatából záródó test. */
 interface Body { hw: number; low: number; belt: number; roof: number; front: number; rear: number; /** szélvédő alja, teteje, hátsó ablak teteje, alja (z) */ wf: number; tf: number; tr: number; wr: number; hood: number; trunk: number; wheel: number; axles: number[]; windows: number; dark?: V3 }
 export type CarKind = 'hatch' | 'sedan' | 'wagon' | 'suv' | 'van' | 'truck' | 'bus';
