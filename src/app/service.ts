@@ -5,6 +5,8 @@ import { hash, rng } from '../core/rng.ts';
 import type { SimEvent, Simulation, StartOptions } from '../sim/contract.ts';
 
 export interface StopLog { station: number; miss: number; delay: number; on: number; off: number; points: number }
+/** a mentéshez: minden, ami a menet értékeléséhez kell; origin: az induló megálló (a menetrend innen számol) */
+export interface ServiceState { score: number; onboard: number; stops: StopLog[]; overSeconds: number; jerks: number; served: number; emergency: number; t0: number; origin: number }
 const quality = (m: number): [number, string] => (m < 2 ? [100, 'Tökéletes megállás'] : m < 5 ? [80, 'Szép megállás'] : m < 12 ? [50, 'Elfogadható megállás'] : [15, 'Pontatlan megállás']);
 /** napszaki utasforgalom szorzója */
 const demand = (t: number): number => { const h = t / 3600, g = (c: number, w: number) => Math.exp(-(((h - c) / w) ** 2)); return 0.25 + 1.5 * g(7.4, 1.3) + 0.6 * g(12.5, 3.2) + 1.3 * g(16.6, 1.9); };
@@ -15,6 +17,9 @@ export class Service {
     this.o = o; this.st = stations; this.net = net; this.t0 = sim.time + 25; this.score = 0; this.stops = []; this.overSeconds = this.jerks = this.served = this.emergency = 0; this.finished = false; this.lastV = this.smooth = 0; this.jerkCool = 3;
     this.onboard = Math.round((12 + 40 * rng(hash('utas', o.station, Math.floor(sim.time / 60)))()) * demand(sim.time) * o.units);
   }
+  state(): ServiceState { return { score: this.score, onboard: this.onboard, stops: this.stops.map((q) => ({ ...q })), overSeconds: this.overSeconds, jerks: this.jerks, served: this.served, emergency: this.emergency, t0: this.t0, origin: this.o.station }; }
+  /** félbehagyott menet folytatása: a start() után hívandó */
+  restore(s: ServiceState): void { this.score = s.score; this.onboard = s.onboard; this.stops = s.stops.map((q) => ({ ...q })); this.overSeconds = s.overSeconds; this.jerks = s.jerks; this.served = s.served; this.emergency = s.emergency; this.t0 = s.t0; this.o = { ...this.o, station: s.origin }; }
   /** menetrend szerinti érkezés, a nap kezdetétől s */
   planned(station: number): number { return this.t0 + Math.abs(this.st[station].minutes - this.st[this.o.station].minutes) * 60; }
   /** késés másodpercben a következő megállóig becsülve; + = késés */

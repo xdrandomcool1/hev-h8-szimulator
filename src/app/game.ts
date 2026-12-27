@@ -9,7 +9,7 @@ import { DynamicSet } from '../render/dynamic.ts';
 import { WorldView } from '../render/view.ts';
 import { PerfPanel } from '../render/perfPanel.ts';
 import { headlightFrom } from '../render/lights.ts';
-import { TrainView, loadTrainAssets } from '../vehicle/train.ts';
+import { TrainView, loadTrainAssets, rideGain } from '../vehicle/train.ts';
 import { CabView, loadCabAssets } from '../cab/cab.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import { CONTROLS, type ControlId, type SimEvent, type Simulation, type StartOptions } from '../sim/contract.ts';
@@ -21,6 +21,9 @@ import { EASY_OWNED, EasyDriver, type EasyWorld } from './easy.ts';
 import { Hud } from './hud.ts';
 import { Service } from './service.ts';
 import { Announcer, Sound } from './sound.ts';
+import { Pad, type PadAction } from './pad.ts';
+import { clearRun, loadRun, type SavedRun, saveRun } from './progress.ts';
+import { hm } from './hud.ts';
 import { aspectOf, nextSignal } from '../sim/signals.ts';
 import { signalSpots } from '../render/dyn/signals.ts';
 import { WEATHER, type WeatherKind } from '../render/weather.ts';
@@ -55,8 +58,8 @@ export class Game {
   setWeather(k: WeatherKind): void { this.prefs.weather = k; this.view.setWeather(k); }
   private onEvent(e: SimEvent): void {
     if (e.type === 'message') this.ui.toast(e.text, e.level); this.sound.event(e); const m = this.service.event(e, this.sim); if (m) this.ui.toast(m);
-    if (e.type === 'depart') this.announce(this.sim.nextStation, true);
-    if (e.type === 'finish') { this.coach.finish(); this.sound.chime(); if (this.prefs.voice) this.voice.say('Végállomás. Kérjük, minden utasunk szálljon le. Köszönjük, hogy velünk utazott.'); if (this.interactive) window.setTimeout(() => { if (this.service.finished) this.ui.results(this.service, this.data.stations, () => this.openMenu(false)); }, 6000); }
+    if (e.type === 'depart') this.announce(this.sim.nextStation, true); if (e.type === 'arrive') this.checkpoint(e.station);
+    if (e.type === 'finish') { clearRun(); this.coach.finish(); this.sound.chime(); if (this.prefs.voice) this.voice.say('Végállomás. Kérjük, minden utasunk szálljon le. Köszönjük, hogy velünk utazott.'); if (this.interactive) window.setTimeout(() => { if (this.service.finished) this.ui.results(this.service, this.data.stations, () => this.openMenu(false)); }, 6000); }
   }
   /** a következő fényjelző a kijelzőnek; vörös túlhaladása pontlevonás */
   signal: { text: string; aspect: 'red' | 'yellow' | 'green' } | null = null; private lastSig: { s: number; red: boolean } | null = null;
@@ -66,38 +69,58 @@ export class Game {
     this.signal = { aspect: a, text: `${a === 'red' ? 'Megállj' : a === 'yellow' ? 'Lassan' : 'Szabad'}, ${Math.round(Math.max(0, n.dist))} m` };
   }
   private announce(i: number, next: boolean): void { const n = this.data.stations[i].name, end = i === (this.opts.dir === 'out' ? this.data.stations.length - 1 : 0); this.sound.chime(); if (this.prefs.voice && !this.sound.muted) this.voice.say(next ? `A következő megálló: ${n}.${end ? ' Végállomás.' : ''}` : `${n} következik.${end ? ' Végállomás.' : ''}`); }
-  private interactive = false;
+  private interactive = false; private readonly pad = new Pad();
+  /** Mentés minden kiszolgált megállónál. A böngésző bezárása után innen folytatható a menet. */
+  private checkpoint(station: number): void { if (!this.interactive || station === (this.opts.dir === 'out' ? this.data.stations.length - 1 : 0)) return; saveRun({ v: 1, at: Date.now(), o: { ...this.opts, station, timeOfDay: this.sim.time, auto: this.sim.auto }, service: this.service.state(), drive: this.prefs.drive, weather: this.view.weather }); }
+  private resumeRun(r: SavedRun): void { this.prefs = { ...this.prefs, drive: r.drive, weather: r.weather }; this.sound.unlock(); this.sound.volume = this.prefs.volume; this.setWeather(r.weather); this.run(r.o); this.service.restore(r.service); this.mode = 'cab'; this.canvas.focus(); }
+  /** szünet be- és kikapcsolása látható jelzéssel */
+  setPaused(on: boolean, why = ''): void { if (!on) { this.ui.pause(null); this.paused = false; this.sound.unlock(); this.canvas.focus(); return; } this.paused = true; this.held.clear(); this.voice.stop(); this.sound.suspend(); this.ui.pause(() => this.setPaused(false), why); }
+  private onPad(a: PadAction): void {
+    if (this.ui.pausedShown) { if (a === 'menu' || a === 'doors') this.setPaused(false); return; } if (this.ui.menuOpen) return;
+    if (a === 'camera') this.act('camNext'); else if (a === 'menu') this.act('menu'); else if (a === 'map') this.act('map'); else if (this.easyOn) this.easyDo(a); else this.ui.toast('A játékvezérlő az egyszerű vezetéshez való. Átváltás: 5.');
+  }
 
   async start(): Promise<void> {
     const auto = flag('auto') || ['station', 'dir', 'view', 'layers', 'time', 'play'].some((k) => param(k) !== '') || navigator.webdriver;
-    this.ui.loading('Pálya és jármű betöltése…');
-    this.data = await loadMainData(); await Promise.all([loadTrainAssets(), loadCabAssets()]);
+    this.ui.loading('Pálya és jármű betöltése…', 0.05);
+    this.data = await loadMainData(); this.ui.loading('Pálya és jármű betöltése…', 0.2); await Promise.all([loadTrainAssets(), loadCabAssets()]); this.ui.loading('Menetrend betöltése…', 0.35);
     this.timetable = await fetch(this.data.base + 'timetable.json').then((r) => r.json());
     this.view = new WorldView(this.canvas, this.data.net, this.data.base, { quality: this.prefs.quality === 'auto' ? 'high' : this.prefs.quality, pixelRatio: paramNum('dpr', Math.min(devicePixelRatio, 1.5)), chunkRadius: paramNum('radius', 3000), layers: param('layers') ? param('layers').split(',') : undefined });
-    this.view.adaptive = this.prefs.quality === 'auto' && !param('dpr') && !navigator.webdriver; this.ui.onQuality = (p) => { this.prefs = p; this.savePrefs(); location.reload(); };
+    const adaptive = this.prefs.quality === 'auto' && !param('dpr') && !navigator.webdriver; this.view.adaptive = false; /* a töltés lassú képkockái ne vegyék le a felbontást */ this.ui.onQuality = (p) => { this.prefs = p; this.savePrefs(); location.reload(); };
+    this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.paused = true; this.view.renderer.setAnimationLoop(null); this.sound.suspend(); this.ui.fatal('Megszakadt a grafikus kapcsolat', 'A videokártya leállította a megjelenítést, például alvás vagy illesztőprogram-váltás miatt. Az utolsó megállóig megtett menet el van mentve, a menüből folytathatod.'); });
     this.dyn = new DynamicSet(this.view.root, this.data);
     this.perf = new PerfPanel(this.view); this.onPerf = () => this.perf.toggle();
     const dir = param('dir', 'out') as TrackId;
     this.run({ dir, station: paramNum('station', dir === 'in' ? 19 : 0), units: paramNum('units', 1) as 1 | 2, livery: param('livery', 'turquoise') as 'dark' | 'turquoise', timeOfDay: paramNum('time', 14) * 3600, day: param('day', 'weekday') as StartOptions['day'], auto: flag('auto') });
-    if (param('weather') in WEATHER) this.prefs.weather = param('weather') as WeatherKind; this.view.setWeather(auto && !param('weather') ? 'clear' : this.prefs.weather); this.mode = param('view', 'cab') as CamMode; await this.view.init(); this.placeCamera(); this.ui.loading('Környezet betöltése…');
-    for (let i = 0; i < 500 && !this.view.ready(700); i++) { this.tick(0); await new Promise((ok) => setTimeout(ok, 40)); }
-    this.ui.loading(null); this.interactive = !navigator.webdriver; this.bind();
+    if (param('weather') in WEATHER) this.prefs.weather = param('weather') as WeatherKind; this.view.setWeather(auto && !param('weather') ? 'clear' : this.prefs.weather); this.mode = param('view', 'cab') as CamMode; await this.view.init(); this.placeCamera(); this.ui.loading('Környezet betöltése…', 0.45);
+    // játékosnál az összes látható szakaszt megvárjuk (legfeljebb 25 s), hogy a feltöltésük ne menet közben akasszon; az eszközöknek elég a közeli környék
+    const until = performance.now() + (auto ? 60000 : 25000); for (let top = 0.45; performance.now() < until && !(auto ? this.view.ready(700) : this.view.settled); ) { this.tick(0); const st = this.view.stats(); top = Math.max(top, 0.45 + 0.53 * Math.min(1, st.chunksLoaded / Math.max(12, st.chunksLoaded + st.chunksPending))); this.ui.loading('Környezet betöltése…', top); await new Promise((ok) => setTimeout(ok, 40)); }
+    if (!auto) await this.warmGpu(); this.view.adaptive = adaptive; this.ui.loading(null); this.interactive = !navigator.webdriver; this.bind();
     (window as unknown as { __hev: unknown }).__hev = this.api();
     if (!auto) { this.mode = 'outside'; this.yaw = 2.4; this.paused = true; this.openMenu(false); }
     let last = performance.now();
     this.view.renderer.setAnimationLoop(() => { const n = performance.now(), dt = Math.min(0.1, (n - last) / 1000); this.frameTimes.push(n - last); last = n; if (this.frameTimes.length > 36000) this.frameTimes.shift(); this.tick(this.frozen || this.paused ? 0 : dt); });
   }
+  /** A videokártya az első kirajzoláskor készíti elő az anyagokat, ez másodpercekig akadozik. Történjen a töltőképernyő mögött, minden nézetben, amíg a képkockák ki nem simulnak. */
+  private async warmGpu(): Promise<void> {
+    const views: CamMode[] = ['outside', 'cab', 'saloon', 'cab'], frame = () => new Promise<void>((ok) => { const t = window.setTimeout(ok, 250); requestAnimationFrame(() => { clearTimeout(t); ok(); }); }); // háttérben lévő ablaknál sem ragad be
+    for (const [i, m] of views.entries()) { this.mode = m; this.yaw = m === 'outside' ? 2.4 : 0; const end = performance.now() + 5000; for (let calm = 0, last = performance.now(); calm < 12 && last < end; ) { this.tick(0); await frame(); const n = performance.now(); calm = n - last < 40 ? calm + 1 : 0; last = n; this.ui.loading('Grafika előkészítése…', 0.98 + 0.005 * i); } }
+  }
   /** Új menet: szimuláció és saját vonat a megadott beállításokkal. */
   run(o: StartOptions): void {
-    this.opts = o; this.voice.stop(); this.train?.dispose(); for (const v of this.others.values()) v.dispose(); this.others.clear();
+    this.opts = o; this.ui.pause(null); rideGain.value = this.prefs.motion ? 1 : 0; this.voice.stop();
+    // a régi vonatok a képről rögtön eltűnnek, de az anyagaik csak később szabadulnak fel: különben az utolsó használójukkal a lefordult árnyalók is törlődnének, és az új menet egy másodperces akadással indulna
+    { const old = [this.train, ...this.others.values()].filter((v) => !!v); for (const v of old) v.root.removeFromParent(); this.others.clear(); if (old.length) window.setTimeout(() => { for (const v of old) v.dispose(); }, 3000); }
     this.sim = createSimulation({ net: this.data.net, stations: this.data.stations, timetable: this.timetable }, o);
     this.train = new TrainView(this.data.net, this.sim.player); this.view.root.add(this.train.root);
     this.cab = new CabView(this.sim.controls); this.train.leadCar.add(this.cab.root); this.view.setTime(this.sim.time); this.yaw = this.pitch = 0; this.zoom = 1; this.paused = false;
     this.world = { net: this.data.net, stations: this.data.stations, dir: o.dir }; this.easy.reset(this.sim); this.coach.reset(); this.service.start(o, this.sim, this.data.stations, this.data.net); this.announced = -1; this.advice = null; if (this.easyOn) this.easy.doorsWanted = true;
   }
-  private openMenu(running: boolean): void { this.paused = true; this.ui.onClose = () => { this.paused = false; }; this.hud.root.hidden = true; this.ui.showMenu(this.data.stations, this.opts, this.prefs, (o, p) => { this.prefs = p; this.savePrefs(); this.sound.unlock(); this.sound.volume = p.volume; this.setWeather(p.weather); this.run(o); this.mode = 'cab'; this.canvas.focus(); }, running); }
+  private openMenu(running: boolean): void { this.paused = true; this.ui.onClose = () => { this.paused = false; }; this.hud.root.hidden = true; this.ui.showMenu(this.data.stations, this.opts, this.prefs, (o, p) => { this.prefs = p; this.savePrefs(); this.sound.unlock(); this.sound.volume = p.volume; this.setWeather(p.weather); this.run(o); this.mode = 'cab'; this.canvas.focus(); }, running, this.savedCard()); }
+  private savedCard(): { text: string; go: () => void } | null { const r = loadRun(); if (!r) return null; const S = this.data.stations; return { text: `${S[r.o.station].name} megállóból ${r.o.dir === 'out' ? 'Gödöllő' : 'Örs vezér tere'} felé, ${hm(r.o.timeOfDay)}, ${Math.round(r.service.score)} pont`, go: () => this.resumeRun(r) }; }
 
   tick(dt: number): void {
+    if (this.interactive) this.pad.poll((a) => this.onPad(a), (v) => { if (!this.ui.menuOpen) this.sim.controls.set('kurt', v ? 1 : 0); }, (x, y) => this.look(x, y));
     const easy = this.easyOn ? this.easy : null; this.advice = this.coach.advise(this.sim, this.world, easy, dt);
     for (let t = dt; t > 1e-6; t -= 1 / 60) { easy?.drive(this.sim, this.world); this.sim.step(Math.min(t, 1 / 60)); }
     for (const e of this.sim.drainEvents()) { this.onEvent(e); for (const f of this.listeners) f(e); }
@@ -123,12 +146,13 @@ export class Game {
     if (this.mode === 'free' && this.free) {
       const f = this.free; this.view.eye.set(f.x, f.h, -f.y); this.m.lookAt(this.view.eye, this.e.set(f.tx, f.th, -f.ty), Game.UP); cam.quaternion.setFromRotationMatrix(this.m); fov = (f.fov ?? FOV.free) / this.zoom;
     } else if (this.mode === 'outside') {
-      const a = this.yaw + 0.5, p = clamp(this.pitch + 0.16, -0.05, 1.4), r = this.dist; this.e.set(Math.sin(a) * r * Math.cos(p), 1.6 + Math.sin(p) * r, -Math.cos(a) * r * Math.cos(p) - 4).applyMatrix4(M);
+      const M = this.train.leadRail, a = this.yaw + 0.5, p = clamp(this.pitch + 0.16, -0.05, 1.4), r = this.dist; this.e.set(Math.sin(a) * r * Math.cos(p), 1.6 + Math.sin(p) * r, -Math.cos(a) * r * Math.cos(p) - 4).applyMatrix4(M);
       const g = this.data.ground.heightAt(this.e.x, -this.e.z) + 0.6; if (this.e.y < g) this.e.y = g;
       this.view.eye.copy(this.e); this.m.lookAt(this.e, this.t.set(0, 1.9, 0).applyMatrix4(M), Game.UP); cam.quaternion.setFromRotationMatrix(this.m);
     } else {
       const eye = this.mode === 'cab' ? ((this.cab as CabExtras).eye ?? { x: CAB.eyeX, y: CAB.eyeY, z: CAB.eyeZ }) : { x: 0.25, y: 2.3, z: 3 };
-      this.view.eye.copy(this.e.set(eye.x, eye.y, eye.z).applyMatrix4(M)); cam.quaternion.setFromRotationMatrix(this.m.extractRotation(M)).multiply(this.q.setFromEuler(this.eu.set(-this.pitch, -this.yaw, 0)));
+      const R = this.train.ride, g = rideGain.value; // a fej a kocsihoz képest is mozog: fékezéskor előre, ívben kifelé
+      this.view.eye.copy(this.e.set(eye.x + R.nod.x * 0.6 * g, eye.y - Math.abs(R.head.x) * 0.12 * g, eye.z - R.head.x * g).applyMatrix4(M)); cam.quaternion.setFromRotationMatrix(this.m.extractRotation(M)).multiply(this.q.setFromEuler(this.eu.set(-this.pitch, -this.yaw, 0)));
     }
     if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
   }
@@ -171,6 +195,7 @@ export class Game {
     window.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return; const k = KEYS.find((q) => q.code === e.code);
       if (this.ui.menuOpen) { if (e.code === 'Escape' && !this.ui.closeSheet() && this.opts) { this.ui.closeMenu(); this.paused = false; } return; }
+      if (this.ui.pausedShown) { if (e.code === 'Escape' || e.code === 'Pause') { e.preventDefault(); this.setPaused(false); } return; }
       this.sound.unlock(); if (e.target instanceof HTMLElement && e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return;
       if (this.easyOn && !(this.mode === 'free' && e.code.startsWith('Arrow'))) { const q = EASY_KEYS.find((z) => z.codes.includes(e.code)); if (q) { e.preventDefault(); if (!e.repeat) this.easyDo(q.do); return; } }
       if (e.code.startsWith('Arrow') || e.code.startsWith('Page') || e.code.startsWith('Shift')) { this.held.add(e.code); if (!e.code.startsWith('Shift')) e.preventDefault(); return; }
@@ -180,6 +205,8 @@ export class Game {
     });
     window.addEventListener('keyup', (e) => { this.held.delete(e.code); const q = KEYS.find((z) => z.code === e.code)?.control; if (q?.up !== undefined && !this.ui.menuOpen && !(this.easyOn && EASY_OWNED.has(q.id))) this.sim.controls.set(q.id, q.up); });
     window.addEventListener('blur', () => this.held.clear());
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.interactive && !this.paused && !this.frozen && !this.ui.menuOpen) this.setPaused(true, 'A játék megállt, amíg az ablak nem látszott.'); });
+    window.addEventListener('gamepadconnected', () => this.ui.toast('Játékvezérlő csatlakoztatva. A kiosztás a súgóban van (H).'));
   }
   /** a hangrendszer köti be */ onMute: () => void = () => {}; /** a mérőpanel köti be */ onPerf: () => void = () => {};
   private act(a: Action): void {
@@ -192,7 +219,7 @@ export class Game {
     else if (a === 'map') this.hud.setBig(!this.hud.big);
     else if (a === 'weather') { const ks = Object.keys(WEATHER) as WeatherKind[], k = ks[(ks.indexOf(this.view.weather) + 1) % ks.length]; this.setWeather(k); this.savePrefs(); this.ui.toast(`Időjárás: ${WEATHER[k].name}`); }
     else if (a === 'drive') { const real = this.prefs.drive !== 'real' && !this.sim.auto; this.sim.auto = false; this.prefs.drive = real ? 'real' : 'easy'; this.savePrefs(); this.easy.reset(this.sim); this.ui.toast(real ? 'Valódi fülke: villa, menetgomb, Knorr külön. Súgó: H' : 'Egyszerű vezetés: W gáz, S fék, E ajtó'); } else if (a === 'perf') this.onPerf();
-    else if (a === 'pause') { this.paused = !this.paused; this.ui.toast(this.paused ? 'Szünet' : 'Folytatás'); }
+    else if (a === 'pause') this.setPaused(!this.paused);
     else if (a === 'menu') { if (this.hud.big) this.hud.setBig(false); else if (!this.ui.closeSheet()) this.openMenu(true); }
   }
 

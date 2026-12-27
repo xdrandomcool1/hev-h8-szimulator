@@ -44,6 +44,12 @@ A bal oldali kártya mindig kiírja a következő teendőt és a hozzá tartozó
 | <kbd>⌫</kbd> | vészfék |
 | <kbd>H</kbd> / <kbd>Esc</kbd> | súgó / menü |
 
+Játékvezérlővel is vezethetsz (Xbox, PlayStation): RT gáz, LT fék, A ajtó, X kürt, Y kamera, Start menü. A teljes kiosztás a súgóban van (<kbd>H</kbd>).
+
+A játék minden kiszolgált megállónál ment. Ha bezárod, a főmenü „Félbehagyott menet” kártyájáról onnan folytathatod, ugyanazzal a pontszámmal és menetrenddel. Ha az ablak a háttérbe kerül, a játék magától megáll.
+
+A kocsik a rugóikon mozognak: fékezéskor bólintanak, ívben dőlnek, a sínillesztéseken és a váltókon zökkennek. Ha zavar, a menü „Kocsimozgás” kapcsolójával kikapcsolható.
+
 A valódi fülkében a villa, a menetgomb, a villamos fék és a Knorr-légfék külön kezelhető; a teljes kiosztás a játék súgójában van.
 
 ## Fejlesztés
@@ -53,6 +59,7 @@ A valódi fülkében a villa, a menetgomb, a villamos fék és a Knorr-légfék 
 | `npm test` | tesztek |
 | `npm run build` | webes build a `dist` mappába |
 | `npm run app` | Mac-alkalmazás a `release` mappába |
+| `node tools/serve.mjs` | a kész build kiszolgálása: http://localhost:4180 |
 | `npm run data` | játékadatok újraépítése a `reference/data` forrásaiból |
 
 Felépítés: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md).

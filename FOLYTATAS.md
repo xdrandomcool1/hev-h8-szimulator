@@ -18,6 +18,17 @@ Az átadási jegyzetek a munkások saját állításai. Ellenőrizd őket tesztt
 
 ## Hol tart
 
+**2026-12-27 (1.3.0):**
+- **Átjárók:** az út burkolatát az útréteg viszi át folytonosan a vágányon (`env/roads.ts`, `roadnet.ts` `base()`/`deck()`), a pályaréteg csak a nyomcsatornát és a labirintkorlátot adja. Útszélesség-váltásnál átmenet, felsővezeték-oszlop nem áll úttesten.
+- **Járművek:** `src/render/mdl/cars.ts` (7 típus, két részletesség), forgalom: `dyn/cars.ts` (íves kanyar, elsőbbség, követés, valódi útmagasság).
+- **Jelzőlámpák:** `dyn/lights.ts`. Csomópontonként egy `LightGroup`; gyalogoslámpa, konzolos lámpa, összehangolás a HÉV-sorompóval. Teszt: `tests/traffic.test.ts`.
+- **Házak:** 70 egyenként azonosított ház a fülkevideóból (`env/houses.ts`), telekkerítések (`env/yards.ts`), ereszcsatorna. Összevetéshez: `tools/tour.js` `strips()`.
+- **Játék:** mentés és folytatás (`app/progress.ts`), szünet, hibaképernyő, töltőképernyő, játékvezérlő (`app/pad.ts`).
+- **Kocsimozgás:** `src/sim/ride.ts` (kocsinként bólintás, dőlés, rugózás, oldalkitérés), a szekrényre a `train.ts` `swayMatrix()` teszi rá; a forgóvázak a sínen maradnak. A fülke, az utasok, a fej és a kerékkopogás hangja ehhez igazodik. Kapcsoló: `prefs.motion`. A külső kamera a rugózás nélküli `leadRail` keretet követi.
+- **Indulás:** a töltőképernyő megvárja az összes látható szakaszt és a képkockák kisimulását (`game.ts` `warmGpu()`); új menetnél a régi vonat anyagai csak 3 s múlva szabadulnak fel.
+- **Éjszaka és eső:** a `hevLit` és a `hevWet` uniform tömb lett (`shared.ts`), mert számként a three lemásolta, és a fény, illetve a nedvesség a már lefordult anyagokon nem érvényesült.
+- **Nyitott:** a házak többségének homlokzata becslés (C), a 13 C szintű fontos épülethez most sem volt fotó; teljes vonalas bench; Intel-változat kipróbálása.
+
 **2026-12-27 (1.2.0):** a metrós játék utasai (`src/people/`: `motion.ts`, `crowd.ts`, `riders.ts`), újramodellezett utastér (`tools/blender/mxa_saloon.py`), kitöltött és részletezett váltók, vonal menti sáv a fülkevideó alapján (`src/world/layers/env/corridor.ts`), 31 homlokzat fotóról (`env/landmarks.ts`), alacsony meszelt peronok, tető alatti fények. Nézegető: `tools/tour.js` (`lm`, `along`). Nyitott: 13 C szintű homlokzat, Intel-változat kipróbálása.
 
 <!-- ALLAPOT -->

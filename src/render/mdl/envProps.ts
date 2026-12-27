@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry } from 'three';
 import { MeshBuilder, type V3 } from '../../core/mesh.ts';
 import { getMaterial } from '../materials.ts';
 import type { ModelLod } from '../models.ts';
-import { carGeometry } from './life.ts';
+import { carGeometry } from './cars.ts';
 import '../mat/life.ts';
 import { tbox, tcyl, tq } from '../../world/layers/env/tb.ts';
 
@@ -23,7 +23,7 @@ export const propModels: Record<string, () => ModelLod[]> = {
   env_lamp: () => [{ to: 1e9, parts: [part((b) => { b.color(0.62, 0.65, 0.64); tcyl(b, 'metal', [0, -0.2, 0], [0, 9, 0], 0.085, 0.05, 6); tcyl(b, 'metal', [0, 9, 0], [0, 9.35, -1.5], 0.035, 0.03, 4); tbox(b, 'metal', 0, 9.3, -1.75, 0.24, 0.1, 0.62, ''); b.color(1); tbox(b, 'paint', 0, 9.27, -1.75, 0.18, 0.03, 0.42, 't'); })] }],
   env_pole: () => [{ to: 1e9, parts: [part((b) => { b.color(0.85); tcyl(b, 'woodPole', [0, -0.3, 0], [0, 8.6, 0], 0.13, 0.09, 6, true); tbox(b, 'metal', 0, 8.05, 0, 1.3, 0.08, 0.08, ''); for (const x of [-0.5, 0, 0.5]) tcyl(b, 'paint', [x, 8.1, 0], [x, 8.26, 0], 0.035, 0.03, 5, true); })] }],
   env_tower: () => [{ to: 1e9, parts: [part((b) => { b.color(0.55, 0.58, 0.57); const c = (y: number, w: number): V3[] => [[-w, y, -w], [w, y, -w], [w, y, w], [-w, y, w]], Y: [number, number][] = [[-0.3, 2], [7, 1.35], [14, 0.8], [21, 0.55], [30, 0.3]]; for (let i = 0; i < Y.length - 1; i++) { const p = c(...Y[i]), q = c(...Y[i + 1]); for (let k = 0; k < 4; k++) { tcyl(b, 'metal', p[k], q[k], 0.07, 0.06, 3); tcyl(b, 'metal', p[k], q[(k + 1) % 4], 0.035, 0.035, 3); tcyl(b, 'metal', p[(k + 1) % 4], q[k], 0.035, 0.035, 3); } } for (const [y, w] of [[21.5, 4.2], [25.5, 3.2]]) for (const s of [-1, 1]) { tcyl(b, 'metal', [0, y, 0], [s * w, y, 0], 0.07, 0.04, 4); tcyl(b, 'metal', [0, y + 1.3, 0], [s * w, y, 0], 0.04, 0.03, 3); } })] }],
-  ...Object.fromEntries((['hatch', 'sedan', 'wagon', 'suv', 'van'] as const).map((k) => [`env_car_${k}`, () => [{ to: 130, parts: [{ geometry: carGeometry(k), material: getMaterial('life_car'), cast: true }] }, { to: 1e9, parts: [part(car(k === 'van'))] }]])),
+  ...Object.fromEntries((['hatch', 'sedan', 'wagon', 'suv', 'van'] as const).map((k) => [`env_car_${k}`, () => [{ to: 34, parts: [{ geometry: carGeometry(k, 0), material: getMaterial('life_car'), cast: true }] }, { to: 170, parts: [{ geometry: carGeometry(k, 1), material: getMaterial('life_car'), cast: true }] }, { to: 1e9, parts: [part(car(k === 'van'))] }]])),
   // buszmegálló, váró, reklám: méret C (nincs OSM-méret)
   env_bus: () => [{ to: 1e9, parts: [part((b) => { b.color(0.55, 0.57, 0.56); tcyl(b, 'metal', [0, -0.15, 0], [0, 2.55, 0], 0.035, 0.03, 6); b.color(0.12, 0.28, 0.62); tbox(b, 'paint', 0, 2.18, -0.02, 0.42, 0.42, 0.04, ''); b.color(0.92, 0.93, 0.9); tbox(b, 'paint', 0, 2.28, -0.045, 0.28, 0.08, 0.02, ''); b.color(1); })] }],
   env_shelter: () => [{ to: 1e9, parts: [part((b) => {

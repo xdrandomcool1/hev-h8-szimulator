@@ -1,19 +1,24 @@
-// Útátjárók és gyalogos átkelők burkolata a vágányoknál, labirintkorlátok, figyelmeztető táblák. A sorompó és a fényjelző: src/render/dyn/crossings.ts.
+// Átjárók a vágányoknál: nyomcsatorna a sínek mellett, labirintkorlátok. A burkolatot az útréteg viszi át folytonosan (env/roads.ts), itt csak az
+// út nélküli gyalogos átkelők kapnak saját lapot. A sorompó és a fényjelző: src/render/dyn/crossings.ts.
 import type { LayerInput } from '../context.ts';
 import type { V3 } from '../../core/mesh.ts';
 import { clamp } from '../../core/coords.ts';
 import { textSign } from '../../core/signs.ts';
 import { CROSS_GAP, CROSS_REACH, G2, at3, clusterCrossings, crossHalf, type Line, type Plan } from './track_plan.ts';
 import { frameAt } from './track.ts';
+import { env } from './env/env.ts';
+import { DECK_DROP } from './env/roadnet.ts';
 
 /** a burkolat lapjainak felső síkja a sínkorona alatt */
-const DROP = 0.012;
+const DROP = DECK_DROP;
 export function buildCrossings(i: LayerInput, P: Plan): void {
   const { ox, oy, oh, km0, km1 } = i.chunk, net = i.world.track, b = i.b, mine = clusterCrossings(net.crossings).filter((c) => c.km >= km0! && c.km < km1!);
+  const e = env(i.world); grooves(i, P);
   for (const c of mine) {
+    const paved = c.members.some((m) => e.roads.cross.some((q) => Math.hypot(q.x - m.x, q.y - m.y) < 5));
     const hits = c.members.flatMap((m) => P.near(m.x, m.y, CROSS_REACH)).filter((h) => h.line.kind !== 'mav').sort((p, q) => p.dist - q.dist), seen = new Set<number>();
     for (const hit of hits) {
-    if (seen.has(hit.line.i)) continue; seen.add(hit.line.i); const L: Line = hit.line, p0 = L.path.at(hit.s), w = clamp(c.roadWidth ?? 2, 1.4, 16), rel = (c.roadAngle ?? p0.heading + Math.PI / 2) - p0.heading, sn = Math.sin(rel), cs = Math.cos(rel), th = Math.abs(sn) < 0.35 ? Math.sign(sn || 1) * 0.35 : sn, half = crossHalf(c, p0.heading), sh = clamp(-cs / th, -2.2, 2.2);
+    if (seen.has(hit.line.i)) continue; seen.add(hit.line.i); const L: Line = hit.line; if (paved) { if (seen.size === 1 && c.kind === 'foot' && c.tags['crossing:chicane'] === 'yes') { const p = L.path.at(hit.s), rel = (c.roadAngle ?? p.heading + Math.PI / 2) - p.heading, sn = Math.sin(rel), th = Math.abs(sn) < 0.35 ? Math.sign(sn || 1) * 0.35 : sn, side = (sg: number) => !P.near(p.x + Math.sin(p.heading) * sg * 3.4, p.y - Math.cos(p.heading) * sg * 3.4, 2.4, L.i).length; chicane(i, L, hit.s, clamp(-Math.cos(rel) / th, -2.2, 2.2), clamp(c.roadWidth ?? 2, 1.4, 16), side(-1), side(1)); } continue; } const p0 = L.path.at(hit.s), w = clamp(c.roadWidth ?? 2, 1.4, 16), rel = (c.roadAngle ?? p0.heading + Math.PI / 2) - p0.heading, sn = Math.sin(rel), cs = Math.cos(rel), th = Math.abs(sn) < 0.35 ? Math.sign(sn || 1) * 0.35 : sn, half = crossHalf(c, p0.heading), sh = clamp(-cs / th, -2.2, 2.2);
     const others = P.near(p0.x, p0.y, 6.5, L.i).map((q) => { const e = q.line.path.at(q.s); return { lat: (e.x - p0.x) * Math.sin(p0.heading) - (e.y - p0.y) * Math.cos(p0.heading), dh: e.h - p0.h }; }).filter((q) => Math.abs(q.lat) > 1.7), lg = others.filter((q) => q.lat < 0).sort((x, y) => y.lat - x.lat)[0], rg = others.filter((q) => q.lat > 0).sort((x, y) => x.lat - y.lat)[0], road = c.kind === 'road';
     // sávok keresztben: [bal szél, jobb szél]; a sínek mellett nyomcsatorna. A külső szél a roads GAP-jén túl ér, hogy ne maradjon rés.
     const R0 = G2 - 0.036, R1 = G2 + 0.04, out = road ? CROSS_GAP + 0.55 : 2.15, bands: [number, number][] = [[lg ? lg.lat / 2 : -out, -R1], [-R0 + 0.055, R0 - 0.055], [R1, rg ? rg.lat / 2 : out]], n = road ? 8 : 5, near: [number, number] = [0, road ? 700 : 350];
@@ -49,6 +54,22 @@ export function buildCrossings(i: LayerInput, P: Plan): void {
     if (seen.size === 1 && !road && (c.tags['crossing:chicane'] === 'yes')) chicane(i, L, hit.s, sh, w, !lg, !rg);
     }
   }
+}
+/** Nyomcsatorna: ahol az út burkolata a vágányon van, a sínfejek belső oldalán sötét, 55 mm-es vályú fut végig. */
+function grooves(i: LayerInput, P: Plan): void {
+  const { ox, oy, oh, km0, km1 } = i.chunk, net = i.world.track, b = i.b, e = env(i.world), done = new Set<string>(), st = 0.25;
+  for (const c of net.crossings) {
+    if (c.km < km0! - 20 || c.km > km1! + 20) continue;
+    for (const { line: L, s } of P.near(c.x, c.y, CROSS_REACH + 2)) {
+      if (L.kind === 'mav' && L.far > 60) continue; const reach = Math.min(16, (c.roadWidth ?? 3) * 1.6 + 3);
+      for (const side of [-1, 1]) for (let k = Math.ceil((s - reach) / st); k * st < s + reach; k++) {
+        const key = `${L.i}|${side}|${k}`; if (done.has(key) || k * st < L.s0 || (k + 1) * st > L.s1) continue; done.add(key); const p = L.path.at(k * st), q = L.path.at((k + 1) * st), lat = side * (G2 - 0.0635), mid: [number, number] = [(p.x + q.x) / 2 + Math.sin(p.heading) * lat, (p.y + q.y) / 2 - Math.cos(p.heading) * lat];
+        const km = L.key === 'out' ? k * st : (net.out.project(mid[0], mid[1], 90)?.s ?? c.km); if (km < km0! || km >= km1! || e.roads.edge(mid[0], mid[1]) > -0.02 || !e.roads.deck(mid[0], mid[1])) continue;
+        b.use('trk_steel', [0, 110], false).hex(0x1b1a18); const g0 = lat - 0.0275, g1 = lat + 0.0275, up = -DROP + 0.005; b.quadUp(at3(p, g0, up, ox, oy, oh), at3(p, g1, up, ox, oy, oh), at3(q, g1, up, ox, oy, oh), at3(q, g0, up, ox, oy, oh));
+      }
+    }
+  }
+  b.color(1);
 }
 /** Labirintkorlát zöld acélcsőből (B: a megállók zöld csőkorlátai), mindkét külső oldalon két egymást átfedő korláttal, felirattal. */
 function chicane(i: LayerInput, L: Line, s: number, sh: number, w: number, left: boolean, right: boolean): void {

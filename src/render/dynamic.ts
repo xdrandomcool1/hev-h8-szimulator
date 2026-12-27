@@ -1,5 +1,5 @@
 // Mozgó vagy élő világelemek (sorompó, kijelző, óra, jelző) a fő szálon. A terület gazdája a saját fájljából regisztrál.
-import type { Group, Object3D, Vector3 } from 'three';
+import type { Group, InstancedMesh, Object3D, Vector3 } from 'three';
 import type { TrackNetwork } from '../core/track.ts';
 import type { StationData } from '../core/types.ts';
 import type { Ground } from '../world/ground.ts';
@@ -11,6 +11,8 @@ export interface DynamicDef {
   /** ekkora kameratávolságon belül létezik */ radius: number;
   build(w: DynWorld): Object3D; update?(o: Object3D, c: { dt: number; time: number; sim: Simulation; dist: number }): void; dispose?(o: Object3D): void;
 }
+/** Példányosított tárgy csak a megadott árnyékfokozatokba kerül (1 közeli … 3 távoli): a többi menetben nulla példánnyal fut, így nem kerül rajzolási hívásba. */
+export function shadowIn(q: InstancedMesh, from: number, to: number): void { let n = 0; q.onBeforeShadow = (_r, _o, _c, sc) => { n = q.count; const p = (sc.userData.pass as number | undefined) ?? 1; if (p < from || p > to) q.count = 0; }; q.onAfterShadow = () => { q.count = n; }; }
 const sources: ((w: DynWorld) => DynamicDef[])[] = [];
 export function registerDynamics(f: (w: DynWorld) => DynamicDef[]): void { sources.push(f); }
 

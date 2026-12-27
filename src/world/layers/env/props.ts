@@ -7,6 +7,7 @@ import { env } from './env.ts';
 import { obb, toRing } from './geo.ts';
 import { tqm, tcyl } from './tb.ts';
 import { corridorProps } from './corridor.ts';
+import { yards } from './yards.ts';
 
 const M = new Matrix4(), PAINT: V3[] = [[0.75, 0.75, 0.76], [0.06, 0.06, 0.07], [0.42, 0.44, 0.46], [0.28, 0.03, 0.03], [0.04, 0.09, 0.24], [0.16, 0.17, 0.18], [0.55, 0.55, 0.52], [0.05, 0.12, 0.1]];
 /** levélatlasz-cella (4×4) UV-tartománya: u0, v0, u1, v1 */
@@ -29,8 +30,13 @@ export function props(inp: LayerInput): void {
     else if (t.amenity === 'parking' && w.p.length > 8 && (t.parking ?? 'surface') !== 'underground' && t.parking !== 'multi-storey') {
       // parkoló autók a befoglaló téglalap soraiban
       const R = toRing(w.p); if (R.length < 3) continue; const o = obb(R), r = rng(hash(w.i)), par = o.b < 1.9, rows = par ? [0] : o.b < 4 ? [0] : o.b < 8 ? [-o.b + 2.6, o.b - 2.6] : Array.from({ length: Math.floor((2 * o.b) / 8) }, (_, k) => -o.b + 2.6 + k * 8 * (1 + 0 * k)), gap = par ? 5.8 : 2.6;
-      for (const v of rows) for (let u = -o.a + gap / 2; u < o.a - 1; u += gap) { const z = r(), c = r(), x = o.cx + o.ux * u - o.uy * v, y = o.cy + o.uy * u + o.ux * v; if (z > 0.62 || !own(x, y) || !inside(x, y, w.p) || e.dBuilding(x, y) < 2.4 || e.dTrack(x, y) < 4.5) continue; car(x, y, Math.atan2(o.uy, o.ux) + (par ? 0 : Math.PI / 2) + (r() < 0.5 ? Math.PI : 0), c); }
+      for (const v of rows) for (let u = -o.a + gap / 2; u < o.a - 1; u += gap) { const z = r(), c = r(), x = o.cx + o.ux * u - o.uy * v, y = o.cy + o.uy * u + o.ux * v; if (z > 0.62 || !own(x, y) || !inside(x, y, w.p) || e.dBuilding(x, y) < 2.4 || e.dTrack(x, y) < 4.5 || e.roads.edge(x, y, 5) < 0.95) continue; /* a kocsi ne lógjon az úttestre */ const turn = r() < 0.5; car(x, y, par ? along(x, y, Math.atan2(o.uy, o.ux)) : Math.atan2(o.uy, o.ux) + Math.PI / 2 + (turn ? Math.PI : 0), c); }
     }
+  }
+  /** út menti parkolósáv: a kocsi a forgalom irányába néz (az út jobb oldalán az út irányába, bal oldalán vele szemben; egyirányú úton mindig előre) */
+  function along(x: number, y: number, a: number): number {
+    let m = 14, h = a; for (const q of e.roads.seg.in(x - 14, y - 14, x + 14, y + 14)) { if (!q.road.c.car || q.road.c.rank < 4) continue; const t = Math.max(0, Math.min(1, ((x - q.x) * q.dx + (y - q.y) * q.dy) / q.l2)), dx = x - q.x - q.dx * t, dy = y - q.y - q.dy * t, d = Math.hypot(dx, dy) - q.hw; if (d < m) { m = d; h = Math.atan2(q.dy, q.dx) + (q.road.oneway || dx * q.dy - dy * q.dx > 0 ? 0 : Math.PI); } }
+    return Math.cos(h - a) < 0 ? a + Math.PI : a;
   }
   function car(x: number, y: number, a: number, c: number): void { place(`env_car_${c < 0.3 ? 'hatch' : c < 0.52 ? 'sedan' : c < 0.72 ? 'wagon' : c < 0.92 ? 'suv' : 'van'}`, x, y, Math.max(e.surf(x, y), e.roads.base(x, y) - 0.1) + 0.07, a - Math.PI / 2, [0, 420], PAINT[Math.floor(c * 997) % PAINT.length]); }
   for (const n of world.osm.in(F.nodes, x0, y0, x1, y1)) {
@@ -85,6 +91,7 @@ export function props(inp: LayerInput): void {
       place(col ? 'env_adcol' : 'env_billboard', n.x, n.y, g, a, [0, col ? 380 : 640]);
     }
   }
+  yards(inp, e, own, cell);
   corridorProps(inp, (x, y) => e.surf(x, y), (x, y) => e.roads.edge(x, y), place, own, cell);
   // közvilágítás a főutak mentén (a helye becslés)
   for (const r of e.roads.roads) { if (r.c.rank < 8 || r.c.rank > 10 || r.bridge || r.tunnel) continue; for (let s = 16; s < r.s[r.s.length - 1] - 4; s += 34) { let k = 0; while (k < r.s.length - 2 && r.s[k + 1] < s) k++; const L = r.s[k + 1] - r.s[k] || 1, t = (s - r.s[k]) / L, dx = (r.x[k + 1] - r.x[k]) / L, dy = (r.y[k + 1] - r.y[k]) / L, d = r.hw + 0.9, x = r.x[k] + dx * L * t + dy * d, y = r.y[k] + dy * L * t - dx * d; if (!own(x, y) || e.dTrack(x, y) < 3.4 || e.roads.edge(x, y, 4) < 0.4 || e.dBuilding(x, y) < 0.8 || e.dPlatform(x, y) < 0.3) continue; place('env_lamp', x, y, e.surf(x, y), Math.atan2(dy, dx) + Math.PI / 2, [0, 800]); } }

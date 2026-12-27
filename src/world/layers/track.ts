@@ -116,9 +116,8 @@ function kmOf(net: LayerInput['world']['track'], L: Line, s: number): number {
 }
 function sleepers(i: LayerInput, P: Plan, L: Line, a: number, b: number): void {
   const { ox, oy, oh } = i.chunk, net = i.world.track, skip = [...(P.noSleeper.get(L.i) ?? []), ...(L.data?.shed ?? []), ...overlapCuts(net, L, a, b)], main = L.kind === 'main';
-  const pan = net.crossings.flatMap((c) => { const q = L.path.project(c.x, c.y, CROSS_REACH); if (!q) return []; const half = crossHalf(c, L.path.at(q.s).heading) - 0.12; return [[q.s - half, q.s + half] as [number, number]]; });
   for (let k = Math.ceil((a - 1e-6) / SLEEPER); k * SLEEPER < b - 1e-6; k++) {
-    const s = k * SLEEPER + 0.0001; if (s < L.s0 + 0.2 || s > L.s1 - 0.1 || skip.some(([x, y]) => s > x && s < y) || pan.some(([x, y]) => s > x && s < y)) continue;
+    const s = k * SLEEPER + 0.0001; if (s < L.s0 + 0.2 || s > L.s1 - 0.1 || skip.some(([x, y]) => s > x && s < y)) continue; // az átjáróban is maradnak: a burkolat takarja őket
     const p = L.path.at(s), km = kmOf(net, L, s), h = (hash(L.i, k) % 997) / 997, isNew = (main || L.kind === 'hev') && km > 5530 && km < 6150, conc = L.kind === 'mav' || ((main || L.kind === 'hev') && (isNew || (km > 3050 && km < 3480) || (km > 20560 && km < 21750) || (km > 23880 && km < 24240))), wood = !conc;
     const t = isNew ? 1.12 + 0.06 * h : km > 20560 && km < 21750 ? 1.02 + 0.1 * h : 0.62 + 0.3 * h; const at = frameAt(p, (h - 0.5) * (wood ? 0.07 : 0.015), 0, ox, oy, oh); i.b.inst(wood ? 'trk_slw' : 'trk_slc', at, [0, 420], wood ? [0.75 + 0.4 * h, 0.75 + 0.38 * h, 0.75 + 0.35 * h] : [t, t * (isNew ? 1 : 0.95), t * (isNew ? 0.99 : 0.87)]);
     if (L.kind !== 'mav' && L.far < 28) i.b.inst('trk_fast', at, [0, 45], [0.8 + 0.3 * h, 0.8 + 0.25 * h, 0.8 + 0.2 * h]);

@@ -7,12 +7,14 @@ import { hash, rng } from '../../../core/rng.ts';
 import { type Building, env, type Env } from './env.ts';
 import { inRing, obb, type P2, ringArea, toRing } from './geo.ts';
 import { landmarkDetail, LANDMARKS } from './landmarks.ts';
+import { type HouseNote, HOUSES } from './houses.ts';
 import { planar, tbox, tcyl, tq, tqm } from './tb.ts';
 import { TEX, type TexName, uvBase } from './tex.ts';
 
 type Pick = (bay: number, n: number, floor: number, edge: number, len: number) => TexName;
 interface Style { levels: number; fh: number; roof: 'gable' | 'hip' | 'flat'; pitch: number; wall: number; roofTex: TexName; roofHex: number; bay: number; pick: Pick; chimney?: boolean; panel?: boolean }
-const PLASTER = [0xefe4c8, 0xe2c88f, 0xf1eee6, 0xcfd9be, 0xe8c7a8, 0xd6d3cb, 0xe8d58c, 0xd5a582, 0xf3e9d8, 0xdcd2bd], TILE = [0x8f4a38, 0x84432f, 0x74392b, 0x6b4c3e, 0x5d5a57, 0x86614f, 0x94583f], PANEL = [0xe9e4d8, 0xe6d6b4, 0xdfe0dc, 0xe8c9a0, 0xd9e0d4], CLAD = [0xd8dadb, 0xb9c2c8, 0xe6e4dd, 0x9fb0bd, 0xc9cfc4];
+// B: a fülkevideó házsorainak uralkodó színei (fehér, krém, törtfehér; barnásvörös, barna, szürke tetők)
+const PLASTER = [0xefe7d4, 0xe6d6b0, 0xf1eee6, 0xeceae2, 0xe6d2b8, 0xd8d4cb, 0xe8dcb2, 0xd9b795, 0xf3ebdc, 0xdfd6c4], TILE = [0x7e4536, 0x733d2f, 0x64382d, 0x5b443a, 0x514d4a, 0x745548, 0x864f3b], PANEL = [0xe9e4d8, 0xe6d6b4, 0xdfe0dc, 0xe8c9a0, 0xd9e0d4], CLAD = [0xd8dadb, 0xb9c2c8, 0xe6e4dd, 0x9fb0bd, 0xc9cfc4];
 const num = (v?: string): number => { const q = parseFloat(v ?? ''); return q > 0 ? q : 0; };
 
 function style(B: Building, e: Env, r: () => number): Style {
@@ -36,6 +38,12 @@ function style(B: Building, e: Env, r: () => number): Style {
   return fin({ levels: two ? 2 : 1, fh: two ? 2.8 : 3.1, roof: r() < 0.56 ? 'gable' : 'hip', pitch: 0.7 + r() * 0.3, wall: one(PLASTER), roofTex, roofHex: roofTex === 'slate' ? 0x9b9a94 : one(TILE), bay: 3.2, chimney: true, pick: (i, n, f, ed) => { const z = hash(seed, i, f, ed) % 100; if (f === 0 && ed === 0 && i === n >> 1) return 'door'; if (gar && f === 0 && ed === 1 && i === 0) return 'garage'; return z < 46 ? main : z < 54 ? 'winS' : z < 62 && f > 0 ? 'balcony' : 'plaster'; } });
 }
 
+/** az egyenként azonosított ház (houses.ts) megfigyelt adatai felülírják a becsült stílust */
+function noted(s: Style, h?: HouseNote): Style {
+  if (!h) return s; const p = s.pick, flat = h.roof === 'flat', o: Style = { ...s, levels: h.lv ?? s.levels, fh: h.fh ?? (s.fh > 3.6 ? 3 : s.fh), roof: h.roof ?? s.roof, pitch: flat ? 0 : h.pitch ?? (s.pitch || 0.75), wall: h.wall ?? s.wall, roofTex: flat ? 'flatRoof' : h.tex ?? (s.roofTex === 'flatRoof' ? 'tile' : h.rh === undefined ? s.roofTex : 'tile'), roofHex: flat ? 0xffffff : h.rh ?? s.roofHex, chimney: flat || h.gf === 'curtain' ? false : s.chimney ?? true, panel: false, bay: Math.min(s.bay, 3.4) };
+  o.pick = (i, n, f, ed, L) => { if (f === 0 && h.gf && ed < 3) return i % 4 === 3 && n > 3 ? 'door' : h.gf; const t = p(i, n, f, ed, L); if (h.win) return t === 'door' || t === 'garage' ? t : i % 3 === 2 && h.win !== 'curtain' && h.win !== 'ribbon' ? 'plaster' : h.win; return t === 'clad' || t === 'gate' || t === 'hiWin' || t === 'shop' ? (i % 3 === 1 ? 'plaster' : 'win2') : t; }; return o;
+}
+
 export function buildings(inp: LayerInput, skip: (b: Building) => boolean): void {
   const { chunk, world, b } = inp, e = env(world), x0 = chunk.x0!, y0 = chunk.y0!; for (const B of e.buildingsIn(x0, y0, x0 + chunk.size!, y0 + chunk.size!)) if (!skip(B) && B.t.location !== 'underground') one(inp, e, B); b.color(1);
 }
@@ -44,9 +52,9 @@ function one(inp: LayerInput, e: Env, B: Building): void {
   let ring = toRing(B.ring); if (ring.length < 3 || B.area < 4) return; if (ringArea(ring.flat()) < 0) ring = ring.reverse(); const r = rng(hash(B.id)), o = obb(ring), fill = B.area / (4 * o.a * o.b || 1);
   const G = ring.map((p) => e.surf(p[0], p[1])), lo = Math.min(...G), base = Math.max(G.reduce((a, v) => a + v, 0) / G.length, Math.max(...G) - 1) + 0.12, P = (x: number, y: number, h: number): V3 => [x - ox, h - oh, -(y - oy)], dt = e.dTrack(B.cx, B.cy) - Math.sqrt(B.area) * 0.7;
   if (B.t.building === 'roof' || B.t.building === 'carport') { b.use('env', [0, 1500], true).color(0.75, 0.78, 0.78); const h = base + (num(B.t.height) || 4.6); slab(ring, B.holes, h - 0.35, h, P, b); for (const s of [-1, 1]) for (const t of [-1, 1]) { const x = o.cx + o.ux * s * (o.a - 0.6) - o.uy * t * (o.b - 0.6), y = o.cy + o.uy * s * (o.a - 0.6) + o.ux * t * (o.b - 0.6); if (inRing(x, y, B.ring)) tcyl(b, 'metal', P(x, y, lo - 0.3), P(x, y, h - 0.3), 0.12, 0.12, 6); } return; }
-  const S: Style = lm ? { ...lm.s } : style(B, e, r), church = B.t.building === 'church' || (B.t.amenity === 'place_of_worship' && B.area > 90);
+  const note = HOUSES[B.id], S: Style = lm ? { ...lm.s } : noted(style(B, e, r), note), church = B.t.building === 'church' || (B.t.amenity === 'place_of_worship' && B.area > 90);
   // 4 szint fölött és OSM roof:shape=flat esetén lapos tető (az 1,7 km-es 10 szintes iroda eddig nyereg/konty tetőt kapott)
-  if (!church && (S.levels > 4 || B.t['roof:shape'] === 'flat')) { S.roof = 'flat'; S.pitch = 0; S.roofTex = 'flatRoof'; S.roofHex = 0xffffff; S.chimney = false; }
+  if (!church && !note?.roof && (S.levels > 4 || B.t['roof:shape'] === 'flat')) { S.roof = 'flat'; S.pitch = 0; S.roofTex = 'flatRoof'; S.roofHex = 0xffffff; S.chimney = false; }
   const top = base + S.levels * S.fh * (church ? 1.9 : 1), flat = S.roof === 'flat' && !church;
   // falak: az 1. él a leghosszabb
   let k0 = 0, best = 0; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L > best) { best = L; k0 = i; } });
@@ -71,9 +79,12 @@ function one(inp: LayerInput, e: Env, B: Building): void {
   const rects = fill > 0.87 || B.holes.length ? [{ u0: -o.a, u1: o.a, v0: -o.b, v1: o.b }] : split(ring, o), W = (u: number, v: number, h: number): V3 => P(o.cx + o.ux * u - o.uy * v, o.cy + o.uy * u + o.ux * v, h), pitch = church ? 1.1 : S.pitch;
   // ha a téglalapok nem fedik az alaprajzot, lapos zárólap is kell, hogy ne legyen lyuk
   if (fill < 0.94) { b.hex(S.roofHex); cap(ring, B.holes, top, 'shingle', P, b); }
-  rects.forEach((q, i) => roof(b, q, S, W, top, i ? rects[0] : null, pitch, i ? 'gable' : church ? 'gable' : S.roof));
+  /** széles tömeg fölött laposabb tető: a gerinc legfeljebb 4,6 m magas */
+  const slope = (q: Rect) => (church ? pitch : Math.min(pitch, 4.6 / Math.max(1, Math.min(q.u1 - q.u0, q.v1 - q.v0) / 2)));
+  const gutter = near && !church && ring.every((p) => e.dTrack(p[0], p[1], 10) > 4.2); // a vágány űrszelvényéhez közeli ház csatornája nem lóghat be
+  rects.forEach((q, i) => roof(b, q, S, W, top, i ? rects[0] : null, slope(q), i ? 'gable' : church ? 'gable' : S.roof, gutter ? base : null));
   if (church) { const s = Math.min(3.2, o.b * 0.75), u = -o.a + s, h = top + o.b * pitch + 5; b.hex(S.wall); b.at(W(u, 0, 0)[0], 0, W(u, 0, 0)[2], () => { tbox(b, 'plaster', 0, lo - 0.5 - oh, 0, 2 * s, h - lo + 0.5, 2 * s); b.hex(0x5f7d6c); const y = h - oh, H = 8, c: V3 = [0, y + H, 0], z = s + 0.25; for (const [p, v] of [[[-z, y, z], [z, y, z]], [[z, y, z], [z, y, -z]], [[z, y, -z], [-z, y, -z]], [[-z, y, -z], [-z, y, z]]] as V3[][]) tq(b, 'seam', p, v, c, c, 0, 0, 1, 3); }, Math.atan2(o.uy, o.ux)); }
-  else if (S.chimney && dt < 260) { const q = rects[0], long = q.u1 - q.u0 >= q.v1 - q.v0, c = W((q.u0 + q.u1) / 2 + (long ? (r() - 0.5) * (q.u1 - q.u0) * 0.5 : 0.7), (q.v0 + q.v1) / 2 + (long ? 0.7 : (r() - 0.5) * (q.v1 - q.v0) * 0.5), 0), hw = Math.min(q.u1 - q.u0, q.v1 - q.v0) / 2; b.color(0.85).at(c[0], 0, c[2], () => tbox(b, 'brick', 0, top + (hw - 1) * pitch - 0.5 - oh, 0, 0.55, 1.9, 0.55), Math.atan2(o.uy, o.ux)); }
+  else if (S.chimney && dt < 260) { const q = rects[0], long = q.u1 - q.u0 >= q.v1 - q.v0, c = W((q.u0 + q.u1) / 2 + (long ? (r() - 0.5) * (q.u1 - q.u0) * 0.5 : 0.7), (q.v0 + q.v1) / 2 + (long ? 0.7 : (r() - 0.5) * (q.v1 - q.v0) * 0.5), 0), hw = Math.min(q.u1 - q.u0, q.v1 - q.v0) / 2; b.color(0.85).at(c[0], 0, c[2], () => tbox(b, 'brick', 0, top + (hw - 1) * slope(q) - 0.5 - oh, 0, 0.55, 1.9, 0.55), Math.atan2(o.uy, o.ux)); }
 }
 /** egy homlokzati mező mélyített nyílással; at(t, h, d): 0..1 vízszintes, 0..1 függőleges, d: befelé m */
 function bay(b: LayerInput['b'], t: TexName, at: (t: number, h: number, d: number) => V3): void {
@@ -102,7 +113,7 @@ function split(ring: P2[], o: ReturnType<typeof obb>): Rect[] {
   return out.length ? out : [{ u0: -o.a, u1: o.a, v0: -o.b, v1: o.b }];
 }
 /** nyereg- vagy sátortető egy téglalap fölé; main: a főtömeg, amelybe a szárny gerince belefut */
-function roof(b: LayerInput['b'], q: Rect, S: Style, W: (u: number, v: number, h: number) => V3, y: number, main: Rect | null, pitch: number, kind: string): void {
+function roof(b: LayerInput['b'], q: Rect, S: Style, W: (u: number, v: number, h: number) => V3, y: number, main: Rect | null, pitch: number, kind: string, /** közeli ház: ereszcsatorna, lefolyó, gerinccserép; az érték a fal alja */ foot: number | null = null): void {
   let { u0, u1, v0, v1 } = q, long = u1 - u0 >= v1 - v0; const ov = 0.4;
   if (main) { const du = u0 >= main.u1 - 0.7 || u1 <= main.u0 + 0.7; long = du; if (du) { if (u0 >= main.u1 - 0.7) u0 -= (v1 - v0) / 2; else u1 += (v1 - v0) / 2; } else if (v0 >= main.v1 - 0.7) v0 -= (u1 - u0) / 2; else v1 += (u1 - u0) / 2; }
   // a: gerincirány, c: arra merőleges; pt(a, c, h)
@@ -115,6 +126,13 @@ function roof(b: LayerInput['b'], q: Rect, S: Style, W: (u: number, v: number, h
   else { b.hex(S.wall); for (const [a, s] of [[a0, 1], [a1, -1]] as const) { const A = pt(a, s > 0 ? c1 : c0, 0), C = pt(a, s > 0 ? c0 : c1, 0), D = pt(a, m, H), w = (2 * hw) / 3; if (long) tq(b, 'plaster', A, C, D, D, 0, 0, w, H / 2.9); else tq(b, 'plaster', C, A, D, D, 0, 0, w, H / 2.9); } }
   // ereszalj: a túlnyúlás alsó lapja
   b.color(0.62); const under = (A: V3, C: V3, D: V3, E: V3) => (long ? tqm(b, 'wood', A, C, D, E) : tqm(b, 'wood', C, A, E, D)); under(pt(E1, c0 - ov, -e), pt(E0, c0 - ov, -e), pt(E0, c0, 0), pt(E1, c0, 0)); under(pt(E0, c1 + ov, -e), pt(E1, c1 + ov, -e), pt(E1, c1, 0), pt(E0, c1, 0));
+  if (foot !== null) {
+    b.use('env', [0, 80], false); const g = 0.05, low = -e - 0.015; b.color(0.5, 0.47, 0.44);
+    for (const c of [c0 - ov - g, c1 + ov + g]) { tcyl(b, 'metal', pt(E0, c, low), pt(E1, c, low), 0.062, 0.062, 6); const w = c < m ? c0 - 0.06 : c1 + 0.06, a = a1 - 0.12; tcyl(b, 'metal', pt(a, c, low - 0.03), pt(a, w, low - 0.42), 0.042, 0.042, 5); tcyl(b, 'metal', pt(a, w, low - 0.42), pt(a, w, foot - y + 0.1), 0.042, 0.042, 5); }
+    if (hip) for (const a of [E0 - g, E1 + g]) tcyl(b, 'metal', pt(a, c0 - ov, low), pt(a, c1 + ov, low), 0.062, 0.062, 6);
+    if (T === 'tile' || T === 'slate' || T === 'shingle') { b.hex(S.roofHex); if (r1 - r0 > 0.3) tcyl(b, T, pt(r0, m, H - 0.02), pt(r1, m, H - 0.02), 0.11, 0.11, 6); if (hip) for (const [a, r] of [[E0, r0], [E1, r1]] as const) for (const c of [c0 - ov, c1 + ov]) tcyl(b, T, pt(a, c, -e), pt(r, m, H - 0.02), 0.09, 0.09, 5); }
+    b.use('env', [0, 1e9], true);
+  }
 }
 function cap(ring: P2[], holes: number[][], h: number, t: TexName, P: (x: number, y: number, h: number) => V3, b: LayerInput['b'], down = false): void {
   const hs = holes.map(toRing).filter((q) => q.length > 2), all = [ring, ...hs].flat(), tr = ShapeUtils.triangulateShape(ring.map((p) => new Vector2(p[0], p[1])), hs.map((q) => q.map((p) => new Vector2(p[0], p[1]))));

@@ -1,8 +1,9 @@
 // Hangok: minden kódból, WebAudio-val (nincs hangfájl). C: becsült hangszín, nem MXA-felvétel.
+import { AXLES, overJoint } from '../sim/ride.ts';
 import type { SimEvent, Simulation } from '../sim/contract.ts';
 
 export class Sound {
-  muted = false; volume = 0.8; private c: AudioContext | null = null; private out!: GainNode; private cabin!: BiquadFilterNode; private noise!: AudioBuffer; private g: Record<string, GainNode> = {}; private f: Record<string, BiquadFilterNode> = {}; private o: Record<string, OscillatorNode> = {}; private lastCyl = 0; private joint = 0; private hornOn = false; private bellT = 0; private bellOn = false; private xT = 0;
+  muted = false; volume = 0.8; private c: AudioContext | null = null; private out!: GainNode; private cabin!: BiquadFilterNode; private noise!: AudioBuffer; private g: Record<string, GainNode> = {}; private f: Record<string, BiquadFilterNode> = {}; private o: Record<string, OscillatorNode> = {}; private lastCyl = 0; private lastS = 0; private hornOn = false; private bellT = 0; private bellOn = false; private xT = 0;
   /** csak felhasználói művelet után szólalhat meg (böngészőszabály) */
   unlock(): void { if (!this.c) try { this.build(); } catch { this.c = null; } void this.c?.resume(); }
   toggle(): boolean { this.muted = !this.muted; return this.muted; }
@@ -33,7 +34,8 @@ export class Sound {
     const w = v * 11.5; this.o.m1.frequency.setTargetAtTime(28 + w * 0.5, T, 0.05); this.o.m2.frequency.setTargetAtTime(40 + w, T, 0.05); this.o.m3.frequency.setTargetAtTime(40 + w * 2.02, T, 0.05); this.f.motor.frequency.setTargetAtTime(500 + w * 1.6, T, 0.1); this.set('motor', v > 0.4 ? 0.02 + Math.min(1, A) * 0.1 : 0);
     const dc = dt > 0 ? (i.brakeCylinder - this.lastCyl) / dt : 0; this.lastCyl = i.brakeCylinder; this.set('air', Math.min(0.22, Math.abs(dc) * 0.16), 0.05); this.set('squeal', i.brakeCylinder > 0.5 && v > 1.2 && v < 18 ? 0.5 * Math.min(1, i.brakeCylinder) * (1 - v / 18) : 0, 0.15);
     this.set('comp', i.lamps.kompresszor ? 0.05 : 0, 0.3); this.set('horn', this.hornOn ? 0.22 : 0, 0.03); this.set('rain', o.rain * 0.09, 0.4);
-    if (o.run && v > 3) { this.joint += (v / 3.6) * dt; if (this.joint > 25) { this.joint -= 25; const g = 0.12 + Math.min(0.3, v / 220), a = 2.5 / (v / 3.6); this.burst(130, 0.09, g, 1.2); window.setTimeout(() => this.c && this.burst(115, 0.09, g * 0.9, 1.2), Math.min(700, a * 1000)); } }
+    // sínillesztés: tengelyenként kopog, ugyanott, ahol a kocsi zökken (sim/ride.ts)
+    { const s = sim.player.s, d = sim.player.dir, p = this.lastS; this.lastS = s; if (o.run && v > 3 && Math.abs(s - p) < 6) AXLES.forEach((a, k) => { if (overJoint(p - d * a, s - d * a)) this.burst(k < 2 ? 130 : 105, 0.09, (0.11 + Math.min(0.28, v / 230)) * (k < 2 ? 1 : 0.55), 1.2); }); }
     if (this.bellOn && (this.bellT -= dt) <= 0) { this.bellT = 0.24; this.tone(1960, 0.4, 0.09); this.tone(2930, 0.25, 0.04); } if (o.near < 130 && o.run && (this.xT -= dt) <= 0) { this.xT = 0.55; const g = 0.12 * (1 - o.near / 130); this.tone(1320, 0.35, g); this.tone(1990, 0.2, g * 0.5); }
   }
 }

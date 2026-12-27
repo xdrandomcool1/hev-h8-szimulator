@@ -4,6 +4,7 @@ import type { OsmWay } from '../../../core/types.ts';
 import { clamp, smooth } from '../../../core/coords.ts';
 import { bridgeDepth, FORMATION_W, SLOPE } from '../../ground.ts';
 import type { WorldContext } from '../../context.ts';
+import type { TrackPath } from '../../../core/track.ts';
 import type { TexName } from './tex.ts';
 import { Grid } from './geo.ts';
 
@@ -24,18 +25,24 @@ export interface Road {
   /** oldalanként a csomóponti lekerekítés miatt kihagyandó hossz: [s, hossz] */ trimL: [number, number][]; trimR: [number, number][];
 }
 export interface RNode { x: number; y: number; arms: { road: Road; i: number }[]; /** rámpa: érték és forrásnagyság, fel (p) és le (n) */ p: number; po: number; n: number; no: number }
-export interface RSeg { road: Road; x: number; y: number; dx: number; dy: number; l2: number; h0: number; h1: number; hw: number }
+export interface RSeg { road: Road; x: number; y: number; dx: number; dy: number; l2: number; h0: number; h1: number; hw: number; /** átjáró közelében a híd- és aluljárórámpa eltolása a két végen */ o?: [number, number] }
 export interface Crossing { x: number; y: number; road: Road; s: number }
-interface Env0 { world: WorldContext; dTrack(x: number, y: number, max?: number): number }
+interface Env0 { world: WorldContext; dTrack(x: number, y: number, max?: number, main?: boolean): number }
+/** a burkolat felső síkja a sínkorona alatt az átjárókban */
+export const DECK_DROP = 0.014;
+
+const segDist = (x: number, y: number, ax: number, ay: number, bx: number, by: number): number => { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - ax - dx * t, y - ay - dy * t); };
 
 export class RoadNet {
-  readonly roads: Road[] = []; readonly nodes = new Map<string, RNode>(); readonly seg = new Grid<RSeg>(24); readonly cross: Crossing[] = []; private crossGrid = new Grid<Crossing>(50); private env: Env0;
+  readonly roads: Road[] = []; readonly nodes = new Map<string, RNode>(); readonly seg = new Grid<RSeg>(24); readonly cross: Crossing[] = []; private crossGrid = new Grid<Crossing>(50); private decks = new Grid<{ x: number; y: number }>(50); private lines: { path: TrackPath; b: [number, number, number, number] }[] = []; private env: Env0;
   constructor(env: Env0) {
     this.env = env; const { world } = env;
+    for (const c of world.track.crossings) this.decks.add(c, c.x - 46, c.y - 46, c.x + 46, c.y + 46);
+    for (const path of [world.track.out, world.track.in, ...world.track.chains.map((c) => c.path)]) { const b: [number, number, number, number] = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < path.data.x.length; i++) { b[0] = Math.min(b[0], path.data.x[i]); b[1] = Math.min(b[1], path.data.y[i]); b[2] = Math.max(b[2], path.data.x[i]); b[3] = Math.max(b[3], path.data.y[i]); } this.lines.push({ path, b }); }
     const q0 = world.track.out.at(117), own = (w: OsmWay) => !!w.t.bridge && (w.t.highway === 'footway' || w.t.highway === 'steps') && Math.hypot(w.p[0] - q0.x, w.p[1] - q0.y) < 60; // az örsi gyaloghidat a megálló modellje (s00) építi
     for (const w of world.osm.file.ways) { if (own(w)) continue; const r = this.parse(w); if (r) this.roads.push(r); }
     this.sources(); this.heights();
-    for (const r of this.roads) if (!r.bridge && !r.tunnel) for (let i = 0; i < r.x.length - 1; i++) { const dx = r.x[i + 1] - r.x[i], dy = r.y[i + 1] - r.y[i], q: RSeg = { road: r, x: r.x[i], y: r.y[i], dx, dy, l2: dx * dx + dy * dy || 1, h0: r.h[i], h1: r.h[i + 1], hw: r.hw }, o = Math.max(Math.abs(r.h[i] - this.base(r.x[i], r.y[i])), Math.abs(r.h[i + 1] - this.base(r.x[i + 1], r.y[i + 1]))), m = r.hw + 4 + o * 2.2; this.seg.add(q, Math.min(q.x, q.x + dx) - m, Math.min(q.y, q.y + dy) - m, Math.max(q.x, q.x + dx) + m, Math.max(q.y, q.y + dy) + m); }
+    for (const r of this.roads) if (!r.bridge && !r.tunnel) for (let i = 0; i < r.x.length - 1; i++) { const dx = r.x[i + 1] - r.x[i], dy = r.y[i + 1] - r.y[i], q: RSeg = { road: r, x: r.x[i], y: r.y[i], dx, dy, l2: dx * dx + dy * dy || 1, h0: r.h[i], h1: r.h[i + 1], hw: r.hw, o: this.ramp(r.x[i], r.y[i]) || this.ramp(r.x[i + 1], r.y[i + 1]) ? [r.h[i] - this.base(r.x[i], r.y[i]), r.h[i + 1] - this.base(r.x[i + 1], r.y[i + 1])] : undefined }, o = Math.max(Math.abs(r.h[i] - this.base(r.x[i], r.y[i])), Math.abs(r.h[i + 1] - this.base(r.x[i + 1], r.y[i + 1]))), m = r.hw + 4 + o * 2.2; this.seg.add(q, Math.min(q.x, q.x + dx) - m, Math.min(q.y, q.y + dy) - m, Math.max(q.x, q.x + dx) + m, Math.max(q.y, q.y + dy) + m); }
   }
   private node(x: number, y: number): RNode { const k = `${x}|${y}`; let n = this.nodes.get(k); if (!n) this.nodes.set(k, (n = { x, y, arms: [], p: 0, po: 1, n: 0, no: 1 })); return n; }
   private parse(w: OsmWay): Road | null {
@@ -50,16 +57,17 @@ export class RoadNet {
     // vágánykeresztezés: a metszéspont saját csúcs lesz
     const net = this.env.world.track, P: [number, number][] = []; for (let i = 0; i < w.p.length; i += 2) { const q = P[P.length - 1]; if (!q || q[0] !== w.p[i] || q[1] !== w.p[i + 1]) P.push([w.p[i], w.p[i + 1]]); }
     if (P.length < 2) return null;
-    for (const tr of [net.out, net.in]) for (let i = 0; i < P.length - 1; i++) {
+    const bx = [Math.min(...P.map((p) => p[0])), Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[0])), Math.max(...P.map((p) => p[1]))];
+    for (const { path: tr, b: tb } of this.lines) { const side = tr !== net.out && tr !== net.in; if (bx[0] > tb[2] + 3 || bx[2] < tb[0] - 3 || bx[1] > tb[3] + 3 || bx[3] < tb[1] - 3 || (side && (r.bridge || r.tunnel))) continue; for (let i = 0; i < P.length - 1; i++) {
       const [a, b] = [P[i], P[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), A = tr.project(a[0], a[1], L + 2); if (!A || A.dist > L) continue; const B = tr.project(b[0], b[1], L + 60); if (!B || A.d * B.d >= 0 || Math.abs(A.s - B.s) > L * 1.6 + 5) continue;
       let lo = 0, hi = 1; for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2, q = tr.project(a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m, L + 60); if (q && q.d * A.d > 0) lo = m; else hi = m; }
-      const x = Math.round((a[0] + (b[0] - a[0]) * lo) * 100) / 100, y = Math.round((a[1] + (b[1] - a[1]) * lo) * 100) / 100, e = tr.project(x, y, 50)!; if (e.s < 0.5 || e.s > tr.length - 0.5) continue;
+      const x = Math.round((a[0] + (b[0] - a[0]) * lo) * 100) / 100, y = Math.round((a[1] + (b[1] - a[1]) * lo) * 100) / 100, e = tr.project(x, y, 50); if (!e || e.s < 0.5 || e.s > tr.length - 0.5 || e.dist > 1) continue; if (side && (!this.deck(x, y) || this.hits.some((h) => h.road === r && Math.hypot(h.x - x, h.y - y) < 0.6))) continue; // mellékvágány: csak kiépített átjáróban
       if (Math.hypot(x - a[0], y - a[1]) > 0.02 && Math.hypot(x - b[0], y - b[1]) > 0.02) { P.splice(i + 1, 0, [x, y]); i++; }
-      const br = tr.data.structures.find((q) => q.kind === 'bridge' && e.s > q.s0 - 10 && e.s < q.s1 + 10); this.hits.push({ road: r, x, y, h: tr.at(e.s).h, depth: br ? bridgeDepth(br.s1 - br.s0) : 0, s: tr.id === 'out' ? e.s : net.toKm('in', e.s) });
-    }
+      const br = tr.data.structures.find((q) => q.kind === 'bridge' && e.s > q.s0 - 10 && e.s < q.s1 + 10); this.hits.push({ road: r, x, y, h: tr.at(e.s).h, depth: br ? bridgeDepth(br.s1 - br.s0) : 0, s: side ? (net.out.project(x, y, 400)?.s ?? 0) : tr.id === 'out' ? e.s : net.toKm('in', e.s) });
+    } }
     let s0 = 0;
     P.forEach((p, i) => {
-      if (i) { const q = P[i - 1], L = Math.hypot(p[0] - q[0], p[1] - q[1]), n = Math.max(1, Math.ceil(L / 8)); for (let k = 1; k < n; k++) { r.x.push(q[0] + ((p[0] - q[0]) * k) / n); r.y.push(q[1] + ((p[1] - q[1]) * k) / n); r.s.push(s0 + (L * k) / n); r.v.push(-1); } s0 += L; }
+      if (i) { const q = P[i - 1], L = Math.hypot(p[0] - q[0], p[1] - q[1]), mid = this.toDeck(q[0], q[1], p[0], p[1]), n = Math.max(1, Math.ceil(L / (mid < 34 ? 2 : 8))); for (let k = 1; k < n; k++) { r.x.push(q[0] + ((p[0] - q[0]) * k) / n); r.y.push(q[1] + ((p[1] - q[1]) * k) / n); r.s.push(s0 + (L * k) / n); r.v.push(-1); } s0 += L; }
       r.x.push(p[0]); r.y.push(p[1]); r.s.push(s0); r.v.push(i); const nd = this.node(p[0], p[1]); nd.arms.push({ road: r, i: r.x.length - 1 }); r.nodes.push(nd);
     });
     return r;
@@ -68,10 +76,24 @@ export class RoadNet {
   /** az út magassága a híd- és aluljárórámpák nélkül; átjárónál a sínkoronára fut ki */
   base(x: number, y: number): number {
     const h = this.env.world.ground.raw(x, y); let near = Infinity; for (const c of this.crossGrid.at(x, y)) near = Math.min(near, Math.hypot(c.x - x, c.y - y)); if (near > 46) return h;
-    const net = this.env.world.track, a = net.out.project(x, y, 40), b = net.in.project(x, y, 40); if (!a && !b) return h;
-    const da = a ? a.dist : 1e3, db = b ? b.dist : 1e3, ha = a ? net.out.at(a.s).h : 0, hb = b ? net.in.at(b.s).h : 0, crown = (ha * db + hb * da) / (da + db || 1) - 0.02, w = smooth(24, 4.2, Math.min(da, db)) * smooth(46, 16, near);
-    return h + (crown - h) * w;
+    const c = this.crown(x, y); if (!c) return h;
+    return h + (c.h - DECK_DROP - h) * smooth(24, 4.2, c.d) * smooth(46, 16, near);
   }
+  /** a sínkoronák közös felülete: vágányonként a túlemeléssel döntött sík, a vágányok között átmenettel; d: távolság a legközelebbi tengelytől */
+  private crown(x: number, y: number): { h: number; d: number } | null {
+    let sw = 0, sh = 0, d = 1e9;
+    for (const { path, b } of this.lines) {
+      if (x < b[0] - 26 || x > b[2] + 26 || y < b[1] - 26 || y > b[3] + 26) continue; const q = path.project(x, y, 26); if (!q) continue;
+      const p = path.at(q.s), w = 1 / (Math.max(0, q.dist - 0.95) + 0.03) ** 2; sw += w; sh += w * (p.h + (p.cant * clamp(q.d, -1.4, 1.4)) / 1.505); if (q.dist < d) d = q.dist;
+    }
+    return sw ? { h: sh / sw, d } : null;
+  }
+  /** szakasz távolsága a legközelebbi átjárótól (46 m-ig) */
+  private toDeck(ax: number, ay: number, bx: number, by: number): number { let m = 99; for (const c of this.decks.in(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by))) m = Math.min(m, segDist(c.x, c.y, ax, ay, bx, by)); return m; }
+  /** átjáró 40 m-en belül: itt a burkolat és a terep pontonként a base() felületét követi, nem a szakaszvégek közti egyenest */
+  ramp(x: number, y: number): boolean { for (const c of this.crossGrid.at(x, y)) if ((c.x - x) ** 2 + (c.y - y) ** 2 < 1600) return true; return false; }
+  /** kiépített átjáró 14 m-en belül: ott a burkolat folytonosan átmegy a vágányon */
+  deck(x: number, y: number): boolean { for (const c of this.decks.at(x, y)) if ((c.x - x) ** 2 + (c.y - y) ** 2 < 196) return true; return false; }
   private sources(): void {
     const Q: { n: RNode; up: boolean; v: number; o: number }[] = [], raw = (x: number, y: number) => this.env.world.ground.raw(x, y), src = (n: RNode, off: number) => { if (Math.abs(off) > 0.15) Q.push({ n, up: off > 0, v: Math.abs(off), o: Math.abs(off) }); };
     const under = new Map<Road, number>();
@@ -112,12 +134,14 @@ export class RoadNet {
       if (r.bridge) { const n = r.x.length - 1; for (let i = 1; i < n; i++) r.h[i] = r.h[0] + ((r.h[n] - r.h[0]) * r.s[i]) / r.s[n]; }
     }
   }
+  /** távolság a legközelebbi vágánytól (60 m-ig) */
+  track(x: number, y: number): number { return this.env.dTrack(x, y, 60); }
   /** a legközelebbi burkolatszél távolsága (negatív: rajta van), csak a megfelelő rangú utakkal */
   edge(x: number, y: number, minRank = 0, skip?: Road): number { let m = 99; for (const q of this.seg.at(x, y)) { if (q.road === skip || q.road.c.rank < minRank) continue; const t = clamp(((x - q.x) * q.dx + (y - q.y) * q.dy) / q.l2, 0, 1), d = Math.hypot(x - q.x - q.dx * t, y - q.y - q.dy * t) - q.hw; if (d < m) m = d; } return m; }
   /** a terep igazítása az utakhoz: burkolat alatt 8 cm-rel lejjebb, mellette rézsűvel fut ki; a vágány alépítményét nem bántja */
   conform(x: number, y: number, h: number): number {
-    const l = this.seg.at(x, y); if (!l.length) return h; let L = -1e9, U = 1e9, V = 1e9;
-    for (const q of l) { const t = clamp(((x - q.x) * q.dx + (y - q.y) * q.dy) / q.l2, 0, 1), d = Math.hypot(x - q.x - q.dx * t, y - q.y - q.dy * t) - q.hw, f = q.h0 + (q.h1 - q.h0) * t - 0.09; if (d < 1.3) { if (f < V) V = f; } else { const e = (d - 1.3) / SLOPE; if (f - e > L) L = f - e; if (f + e < U) U = f + e; } }
+    const l = this.seg.at(x, y); if (!l.length) return h; let L = -1e9, U = 1e9, V = 1e9, B: number | undefined;
+    for (const q of l) { const t = clamp(((x - q.x) * q.dx + (y - q.y) * q.dy) / q.l2, 0, 1), d = Math.hypot(x - q.x - q.dx * t, y - q.y - q.dy * t) - q.hw, f = (q.o && d < 6 ? (B ??= this.base(x, y)) + q.o[0] + (q.o[1] - q.o[0]) * t : q.h0 + (q.h1 - q.h0) * t) - 0.09; if (d < 1.3) { if (f < V) V = f; } else { const e = (d - 1.3) / SLOPE; if (f - e > L) L = f - e; if (f + e < U) U = f + e; } }
     let r = V < 1e8 ? V : L > U ? (L + U) / 2 : clamp(h, L, U); if (r === h) return h;
     const dt = this.env.dTrack(x, y, 24); if (dt < 24) { if (dt < FORMATION_W + 0.2) return Math.min(h, r); if (r > h) r = Math.min(r, h + Math.max(0, dt - FORMATION_W - 0.2) * 0.9); }
     return r;

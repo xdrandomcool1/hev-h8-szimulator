@@ -9,24 +9,40 @@ import { planar, tbox, tcyl, tq, tqm } from './tb.ts';
 import { hash, rng } from '../../../core/rng.ts';
 import { ShapeUtils, Vector2 } from 'three';
 
-/** a vágánytengelytől ennyire nincs útburkolat */
+/** a vágánytengelytől ennyin belül a burkolat csak kiépített átjáróban folytatódik */
 const GAP = 2.7;
-const cutTrack = (e: Env, r: Road, k: number): boolean => { for (let j = 0; j <= 4; j++) if (e.dTrack(r.x[k] + ((r.x[k + 1] - r.x[k]) * j) / 4, r.y[k] + ((r.y[k + 1] - r.y[k]) * j) / 4, 10, true) < GAP + 1) return true; return false; };
+/** a szakasz a vágány közelében van: finom osztás kell, hogy a burkolat a sínkorona síkját kövesse */
+const nearTrack = (e: Env, r: Road, k: number): boolean => { for (let j = 0; j <= 4; j++) { const x = r.x[k] + ((r.x[k + 1] - r.x[k]) * j) / 4, y = r.y[k] + ((r.y[k + 1] - r.y[k]) * j) / 4; if (dGap(e, x, y).d < GAP + 1.4 + r.hw) return true; } return false; };
+/** távolság a burkolatot érintő vágánytól: átjáróban a mellékvágányok is számítanak */
+const dGap = (e: Env, x: number, y: number): { d: number; deck: boolean } => { const deck = e.roads.deck(x, y); return { d: e.dTrack(x, y, 10, !deck), deck }; };
+/** a rétegsorrendet adó emelés a síneknél elfogy, különben az aszfalt eltakarná a sínkoronát */
+const flush = (d: number): number => { const t = Math.max(0, Math.min(1, (d - 2) / 3)); return t * t * (3 - 2 * t); };
+/** a burkolat árnyalata utanként; a sarkok és foltok ugyanazt kapják, mint az útjuk */
+const toneOf = (r: Road): number => (r.c.rank >= 8 ? 0.82 : 0.84 + (hash(r.way.i) % 100) / 700);
 export const lift = (r: Road): number => 0.015 + r.c.rank * 0.0035;
+/** Félszélesség az út mentén: ahol egy keskenyebb útszakasz folytatja, a szélesebb 18 m-en át szűkül rá, nem lépcsővel. */
+function taper(r: Road): (s: number) => number {
+  const L = r.s[r.s.length - 1], end = (k: number): number => {
+    if (!isCar(r) || r.c.rank < 5 || r.bridge || r.tunnel) return r.hw; const last = r.x.length - 1, i = k ? last : 0, j = k ? last - 1 : 1, nd = r.nodes[r.v[i]], ux = r.x[j] - r.x[i], uy = r.y[j] - r.y[i], ul = Math.hypot(ux, uy) || 1; let w = r.hw, n = 0;
+    for (const { road: q, i: a } of nd.arms) { if (q === r || !isCar(q) || q.tunnel) continue; for (const d of [-1, 1]) { const b = a + d; if (b < 0 || b >= q.x.length) continue; const vx = q.x[b] - q.x[a], vy = q.y[b] - q.y[a], vl = Math.hypot(vx, vy) || 1; if ((ux * vx + uy * vy) / ul / vl < -0.9 && Math.abs(q.c.rank - r.c.rank) < 3) { n++; w = q.hw; } } }
+    return n === 1 ? Math.min(w, r.hw) : r.hw;
+  }, a = end(0), b = end(1), T = Math.min(18, L * 0.7), k = (d: number) => { const t = Math.max(0, Math.min(1, d / T)); return t * t * (3 - 2 * t); };
+  return (s) => Math.min(a + (r.hw - a) * k(s), b + (r.hw - b) * k(L - s));
+}
 interface Edges { lx: number[]; ly: number[]; lh: number[]; rx: number[]; ry: number[]; rh: number[] }
 const EDGE = new WeakMap<Road, Edges>();
 /** a burkolat két széle pontonként, sarkoknál szögfelezővel */
 export function edges(e: Env, r: Road): Edges {
-  let q = EDGE.get(r); if (q) return q; q = { lx: [], ly: [], lh: [], rx: [], ry: [], rh: [] }; const n = r.x.length;
+  let q = EDGE.get(r); if (q) return q; q = { lx: [], ly: [], lh: [], rx: [], ry: [], rh: [] }; const n = r.x.length, W = taper(r);
   for (let i = 0; i < n; i++) {
-    const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let ax = r.x[i] - r.x[a], ay = r.y[i] - r.y[a], bx = r.x[b] - r.x[i], by = r.y[b] - r.y[i]; const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by); if (la) { ax /= la; ay /= la; } if (lb) { bx /= lb; by /= lb; } let tx = ax + bx, ty = ay + by; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l; const k = r.hw / Math.max(0.6, la && lb ? ax * tx + ay * ty : 1), c = e.roads.base(r.x[i], r.y[i]);
+    const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let ax = r.x[i] - r.x[a], ay = r.y[i] - r.y[a], bx = r.x[b] - r.x[i], by = r.y[b] - r.y[i]; const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by); if (la) { ax /= la; ay /= la; } if (lb) { bx /= lb; by /= lb; } let tx = ax + bx, ty = ay + by; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l; const k = W(r.s[i]) / Math.max(0.6, la && lb ? ax * tx + ay * ty : 1), c = e.roads.base(r.x[i], r.y[i]);
     const o = r.h[i] - c, L: P2 = [r.x[i] - ty * k, r.y[i] + tx * k], R: P2 = [r.x[i] + ty * k, r.y[i] - tx * k]; q.lx.push(L[0]); q.ly.push(L[1]); q.rx.push(R[0]); q.ry.push(R[1]); q.lh.push(r.bridge ? r.h[i] : e.roads.base(L[0], L[1]) + o); q.rh.push(r.bridge ? r.h[i] : e.roads.base(R[0], R[1]) + o);
   }
   EDGE.set(r, q); return q;
 }
 const isCar = (r: Road) => r.c.car && r.c.rank >= 4;
 
-export interface Fillet { cx: number; cy: number; /** sarokpont és ívpontok */ px: number; py: number; pts: P2[]; off: number; tex: TexName; lift: number; kerb: boolean; walk: number }
+export interface Fillet { cx: number; cy: number; /** sarokpont és ívpontok */ px: number; py: number; pts: P2[]; off: number; tex: TexName; tone: number; lift: number; kerb: boolean; walk: number }
 const FIL = new WeakMap<Env, Fillet[]>();
 /** csomóponti sarkok lekerekítése (szegélysugár), egyszer az egész hálózatra */
 function fillets(e: Env): Fillet[] {
@@ -42,7 +58,7 @@ function fillets(e: Env): Fillet[] {
       const T = Math.tan(th / 2), R = Math.min(main >= 8 ? 9 : main >= 5 ? 5 : 3, T * Math.max(0, Math.min(p.len - tp, q.len - tq2, 11))); if (R < 0.6) return; const d = R / T, m = R / Math.sin(th / 2), bx = p.dx + q.dx, by = p.dy + q.dy, bl = Math.hypot(bx, by) || 1, cx = px + (bx / bl) * m, cy = py + (by / bl) * m;
       const a0 = Math.atan2(py + p.dy * d - cy, px + p.dx * d - cx), a1 = Math.atan2(py + q.dy * d - cy, px + q.dx * d - cx); let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const n = 5, pts: P2[] = []; for (let i = 0; i <= n; i++) pts.push([cx + Math.cos(a0 + (da * i) / n) * R, cy + Math.sin(a0 + (da * i) / n) * R]);
       const lead = p.road.c.rank >= q.road.c.rank ? p.road : q.road, minor = lead === p.road ? q.road : p.road;
-      F!.push({ cx, cy, px, py, pts, off: 0, tex: minor.tex, lift: lift(minor), kerb: p.road.kerb || q.road.kerb, walk: Math.max(p.road.walkL, p.road.walkR, q.road.walkL, q.road.walkR) });
+      F!.push({ cx, cy, px, py, pts, off: 0, tex: minor.tex, tone: toneOf(minor), lift: lift(minor), kerb: p.road.kerb || q.road.kerb, walk: Math.max(p.road.walkL, p.road.walkR, q.road.walkL, q.road.walkR) });
       const cut = (o: typeof p, left: boolean, len: number) => { const s0 = o.road.s[o.i], side = left === o.dir > 0 ? o.road.trimL : o.road.trimR; side.push(o.dir > 0 ? [s0, s0 + len] : [s0 - len, s0]); };
       cut(p, true, tp + d); cut(q, false, tq2 + d);
     });
@@ -59,22 +75,43 @@ export function roads(i: LayerInput): void {
 
   // --- burkolat ---
   for (const r of R) {
-    if (r.tunnel) continue; const E = edges(e, r), z = lift(r), [bu, bv] = uvBase(r.tex), T = TEX[r.tex].w; b.use('env_road', r.c.rank >= 5 || r.bridge ? [0, 1e9] : [0, 1300], false); const tone = r.c.rank >= 8 ? 0.82 : 0.84 + (hash(r.way.i) % 100) / 700; b.color(tone);
+    if (r.tunnel) continue; const E = edges(e, r), z = lift(r), [bu, bv] = uvBase(r.tex), T = TEX[r.tex].w; b.use('env_road', r.c.rank >= 5 || r.bridge ? [0, 1e9] : [0, 1300], false); const tone = toneOf(r); b.color(tone);
     const brick = r.tex === 'paver' || r.tex === 'slabs';
     for (let k = 0; k < r.x.length - 1; k++) {
       if (!own((r.x[k] + r.x[k + 1]) / 2, (r.y[k] + r.y[k + 1]) / 2)) continue; const A = V(E.rx[k], E.ry[k], E.rh[k] + z), B = V(E.rx[k + 1], E.ry[k + 1], E.rh[k + 1] + z), C = V(E.lx[k + 1], E.ly[k + 1], E.lh[k + 1] + z), D = V(E.lx[k], E.ly[k], E.lh[k] + z);
       if (r.c.rank === 1 && r.way.t.highway === 'steps') { steps(i, r, k); continue; }
-      // átjáróban a vágánytengelytől GAP-en belül a pálya-réteg (track_cross.ts) adja a burkolatot
-      if (!r.bridge && cutTrack(e, r, k)) { const m = Math.ceil((r.s[k + 1] - r.s[k]) / 0.4), lp = (p: V3, q: V3, t: number): V3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; for (let j = 0; j < m; j++) { const t0 = j / m, t1 = (j + 1) / m, q = [lp(A, B, t0), lp(A, B, t1), lp(D, C, t1), lp(D, C, t0)]; if (e.dTrack(ox + (q[0][0] + q[2][0]) / 2, oy - (q[0][2] + q[2][2]) / 2, 10, true) < GAP) continue; const w = planar(r.tex, q.map((p) => p[0]), q.map((p) => p[2])), v = q.map((p, i) => b.vert(p, [0, 1, 0], w[i][0], w[i][1])); b.idx(v[0], v[1], v[2]); b.idx(v[0], v[2], v[3]); } continue; }
+      // a vágány közelében finom rács: a burkolat simán fut a sínkorona síkjára, a síneknél lepel nélküli anyaggal (nem takarhatja a sínfejet)
+      const fine = !r.bridge && nearTrack(e, r, k);
+      if (fine || (!r.bridge && (net.ramp(r.x[k], r.y[k]) || net.ramp(r.x[k + 1], r.y[k + 1])))) {
+        const m = Math.max(1, Math.ceil((r.s[k + 1] - r.s[k]) / (fine ? 0.4 : 2.1))), n = Math.max(1, Math.ceil((2 * r.hw) / (fine ? 0.8 : 1.9))), o0 = r.h[k] - net.base(r.x[k], r.y[k]), o1 = r.h[k + 1] - net.base(r.x[k + 1], r.y[k + 1]), foot = !r.c.car;
+        const G = Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, q) => { const t = j / m, u = q / n, rx = E.rx[k] + (E.rx[k + 1] - E.rx[k]) * t, ry = E.ry[k] + (E.ry[k + 1] - E.ry[k]) * t, x = rx + (E.lx[k] + (E.lx[k + 1] - E.lx[k]) * t - rx) * u, y = ry + (E.ly[k] + (E.ly[k + 1] - E.ly[k]) * t - ry) * u, g = dGap(e, x, y); return { x, y, ...g, p: V(x, y, net.base(x, y) + o0 + (o1 - o0) * t + z * flush(g.d)) }; }));
+        for (let j = 0; j < m; j++) {
+          for (let q = 0; q < n; q++) {
+            const c = [G[j][q], G[j + 1][q], G[j + 1][q + 1], G[j][q + 1]], d = Math.min(...c.map((v) => v.d)), deck = c.some((v) => v.deck); if (!deck && c.reduce((a, v) => a + v.d, 0) / 4 < GAP) continue;
+            const tex: TexName = foot && deck && d < 2.1 ? 'slabs' : r.tex; b.use(d < 3.4 ? 'env' : 'env_road', r.c.rank >= 5 ? [0, 1e9] : [0, 1300], false).color(tex === r.tex ? tone : 0.78); const P = c.map((v) => v.p), w = planar(tex, P.map((p) => p[0]), P.map((p) => p[2])), v = P.map((p, i) => b.vert(p, [0, 1, 0], w[i][0], w[i][1])); b.idx(v[0], v[1], v[2]); b.idx(v[0], v[2], v[3]);
+          }
+          // a burkolat széle a zúzottkőig zárva
+          for (const q of [0, n]) { const a = G[j][q], c = G[j + 1][q]; if (Math.min(a.d, c.d) > 4.6 || !(a.deck || c.deck)) continue; b.use('env', [0, 420], false).color(0.62); const A0: V3 = [a.p[0], a.p[1] - 0.95, a.p[2]], C0: V3 = [c.p[0], c.p[1] - 0.95, c.p[2]]; if (q) tqm(b, 'concrete', C0, A0, a.p, c.p); else tqm(b, 'concrete', A0, C0, c.p, a.p); }
+        }
+        b.use('env_road', r.c.rank >= 5 ? [0, 1e9] : [0, 1300], false).color(tone); continue;
+      }
       const L = r.s[k + 1] - r.s[k], ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], wx = D[0] - A[0], wy = D[1] - A[1], wz = D[2] - A[2]; let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
       const uv: [number, number][] = brick ? [[0, 0], [L / T, 0], [L / T, (2 * r.hw) / T], [0, (2 * r.hw) / T]].map(([u, v]) => [bu + 1 + u + ((r.s[k] / T) % 1), bv + 1 + v]) : planar(r.tex, [A[0], B[0], C[0], D[0]], [A[2], B[2], C[2], D[2]]), n: V3 = [nx, ny, nz];
       const a = b.vert(A, n, ...uv[0]), c = b.vert(B, n, ...uv[1]), d = b.vert(C, n, ...uv[2]), f = b.vert(D, n, ...uv[3]); b.idx(a, c, d); b.idx(a, d, f);
     }
   }
+  /** sarok vagy folt a vágány mellett: apróra bontva követi a sínkorona síkját; kiépítetlen helyen a vágányt szabadon hagyja */
+  const facet = (t: TexName, A: P2, B: P2, C: P2, H: (x: number, y: number) => number, z: number, deep = 0): void => {
+    const l = [Math.hypot(B[0] - A[0], B[1] - A[1]), Math.hypot(C[0] - B[0], C[1] - B[1]), Math.hypot(A[0] - C[0], A[1] - C[1])], m = Math.max(...l), g = [A, B, C].map((p) => dGap(e, p[0], p[1])), d = Math.min(...g.map((q) => q.d));
+    if (m > 0.75 && d < 5 + m && deep < 12) { const k = l.indexOf(m), [p, q, w] = k === 0 ? [A, B, C] : k === 1 ? [B, C, A] : [C, A, B], M: P2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; facet(t, p, M, w, H, z, deep + 1); facet(t, M, q, w, H, z, deep + 1); return; }
+    const deck = g.some((q) => q.deck); if (!deck && (g[0].d + g[1].d + g[2].d) / 3 < GAP) return; b.use(d < 3.4 ? 'env' : 'env_road', [0, 1300], false); const P = [A, B, C].map((p, k) => V(p[0], p[1], H(p[0], p[1]) + z * flush(g[k].d))), w = planar(t, P.map((p) => p[0]), P.map((p) => p[2])), v = P.map((p, k) => b.vert(p, [0, 1, 0], w[k][0], w[k][1])); b.idx(v[0], v[1], v[2]);
+  };
+  /** legyező: távol egyben, vágány mellett bontva */
+  const pave = (t: TexName, P: P2[], H: (x: number, y: number) => number, z: number) => { if (P.every((p) => dGap(e, p[0], p[1]).d > 12)) { b.use('env_road', [0, 1300], false); fan(t, P, P.map(([x, y]) => H(x, y) + z)); return; } const ccw = ringArea(P.flat()) > 0; for (let k = 1; k < P.length - 1; k++) if (ccw) facet(t, P[0], P[k], P[k + 1], H, z); else facet(t, P[0], P[k + 1], P[k], H, z); };
   // csomóponti sarkok és hézagok
-  for (const f of F) { if (!own(f.px, f.py)) continue; b.use('env_road', [0, 1300], false).color(0.95); const P: P2[] = [[f.px, f.py], ...f.pts], o = offAt(e, f.px, f.py); fan(f.tex, P, P.map(([x, y]) => net.base(x, y) + o + f.lift)); }
+  for (const f of F) { if (!own(f.px, f.py)) continue; b.color(f.tone); const o = offAt(e, f.px, f.py); pave(f.tex, [[f.px, f.py], ...f.pts], (x, y) => net.base(x, y) + o, f.lift); }
   b.use('env_road', [0, 1300], false).color(0.95);
-  for (const nd of nodesIn(e, x0, y0, x1, y1)) { let big: Road | null = null, ends = 0; for (const { road: r } of nd.arms) { if (r.tunnel || r.bridge) continue; ends++; if (!big || r.hw < big.hw) big = r; } if (!big || ends < 2 || big.way.t.highway === 'steps' || e.dTrack(nd.x, nd.y, 10, true) < GAP + big.hw) continue; const w = big.hw, h = off(nd), P: P2[] = [], z = lift(big) - 0.002; for (let k = 0; k < 10; k++) P.push([nd.x + Math.cos((k * Math.PI) / 5) * w, nd.y + Math.sin((k * Math.PI) / 5) * w]); fan(big.tex, P, P.map(([x, y]) => net.base(x, y) + h + z)); }
+  for (const nd of nodesIn(e, x0, y0, x1, y1)) { let big: Road | null = null, ends = 0; for (const { road: r } of nd.arms) { if (r.tunnel || r.bridge) continue; ends++; if (!big || r.hw < big.hw) big = r; } if (!big || ends < 2 || big.way.t.highway === 'steps' || (!net.deck(nd.x, nd.y) && e.dTrack(nd.x, nd.y, 10, true) < GAP + big.hw)) continue; const w = big.hw, h = off(nd), P: P2[] = [], z = lift(big) - 0.002; for (let k = 0; k < 10; k++) P.push([nd.x + Math.cos((k * Math.PI) / 5) * w, nd.y + Math.sin((k * Math.PI) / 5) * w]); b.color(toneOf(big)); pave(big.tex, P, (x, y) => net.base(x, y) + h, z); }
 
   // --- szegély, járda, padkafal ---
   for (const r of R) {
@@ -85,14 +122,15 @@ export function roads(i: LayerInput): void {
         if (!own((r.x[k] + r.x[k + 1]) / 2, (r.y[k] + r.y[k + 1]) / 2)) continue; const dx = X[k + 1] - X[k], dy = Y[k + 1] - Y[k], L = Math.hypot(dx, dy); if (L < 0.05) continue; const nx = (-dy / L) * sg, ny = (dx / L) * sg;
         // a burkolat széle alatti rés lezárása (töltés, átjáró)
         const g0 = e.surf(X[k] + nx * 0.5, Y[k] + ny * 0.5), g1 = e.surf(X[k + 1] + nx * 0.5, Y[k + 1] + ny * 0.5), z = lift(r);
-        if (Math.max(H[k] - g0, H[k + 1] - g1) > 0.16 && !cutTrack(e, r, k)) { b.use('env_road', [0, 700], false).color(0.8); const lo = Math.min(g0 - H[k], g1 - H[k + 1], -0.2) - 0.25, a = V(X[k], Y[k], H[k] + lo), c = V(X[k + 1], Y[k + 1], H[k + 1] + lo), d = V(X[k + 1], Y[k + 1], H[k + 1] + z), f = V(X[k], Y[k], H[k] + z); if (left) tqm(b, 'concrete', c, a, f, d); else tqm(b, 'concrete', a, c, d, f); }
+        if (Math.max(H[k] - g0, H[k + 1] - g1) > 0.16 && Math.min(e.dTrack(X[k], Y[k], 10), e.dTrack(X[k + 1], Y[k + 1], 10)) > GAP + 0.6) { b.use('env_road', [0, 700], false).color(0.8); const lo = Math.min(g0 - H[k], g1 - H[k + 1], -0.2) - 0.25, a = V(X[k], Y[k], H[k] + lo), c = V(X[k + 1], Y[k + 1], H[k + 1] + lo), zt = (q: number) => z * flush(dGap(e, X[q], Y[q]).d) - 0.004, d = V(X[k + 1], Y[k + 1], H[k + 1] + zt(k + 1)), f = V(X[k], Y[k], H[k] + zt(k)); if (left) tqm(b, 'concrete', c, a, f, d); else tqm(b, 'concrete', a, c, d, f); }
         if (!r.kerb) continue;
         const n = Math.max(1, Math.round(L / 2)); let st = -1; const reach = walk ? 0.15 + walk : 0.45; const ok = (t: number) => { const s = r.s[k] + (r.s[k + 1] - r.s[k]) * t, x = X[k] + dx * t + nx * 0.2, y = Y[k] + dy * t + ny * 0.2; return !trim.some(([p, q]) => s > p && s < q) && !blocked(x, y, r, 4) && e.dTrack(x, y, 10) > 3.4 && e.dTrack(x + nx * reach, y + ny * reach, 10) > 2.85; };
         for (let m = 0; m <= n; m++) { const good = m < n && ok((m + 0.5) / n); if (good && st < 0) st = m; if (!good && st >= 0) { kerb(i, [X[k] + (dx * st) / n, Y[k] + (dy * st) / n, H[k] + ((H[k + 1] - H[k]) * st) / n], [X[k] + (dx * m) / n, Y[k] + (dy * m) / n, H[k] + ((H[k + 1] - H[k]) * m) / n], nx, ny, walk, left); st = -1; } }
       }
     }
   }
-  for (const f of F) if (f.kerb && own(f.px, f.py) && e.dTrack(f.px, f.py, 20) > 8) { const o = offAt(e, f.px, f.py); for (let k = 0; k < f.pts.length - 1; k++) { const [a, c] = [f.pts[k], f.pts[k + 1]], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < 0.05) continue; let nx = f.cx - (a[0] + c[0]) / 2, ny = f.cy - (a[1] + c[1]) / 2; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; const left = (c[0] - a[0]) * ny - (c[1] - a[1]) * nx > 0; kerb(i, [a[0], a[1], net.base(a[0], a[1]) + o], [c[0], c[1], net.base(c[0], c[1]) + o], nx, ny, f.walk && Math.hypot(f.cx - a[0], f.cy - a[1]) > f.walk + 0.5 ? f.walk : 0, left); } }
+  for (const f of F) if (f.kerb && own(f.px, f.py)) { const o = offAt(e, f.px, f.py); for (let k = 0; k < f.pts.length - 1; k++) { const [a, c] = [f.pts[k], f.pts[k + 1]], L = Math.hypot(c[0] - a[0], c[1] - a[1]), mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, rl = Math.hypot(f.cx - mx, f.cy - my) || 1; if (L < 0.05 || e.dTrack(mx, my, 10) < 3.6 || net.edge(mx + ((f.cx - mx) / rl) * 0.4, my + ((f.cy - my) / rl) * 0.4, 4) < 0.15) continue; // a szegély mögött nem lehet úttest: az átfutó ív elmarad
+      let nx = f.cx - (a[0] + c[0]) / 2, ny = f.cy - (a[1] + c[1]) / 2; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; const left = (c[0] - a[0]) * ny - (c[1] - a[1]) * nx > 0; kerb(i, [a[0], a[1], net.base(a[0], a[1]) + o], [c[0], c[1], net.base(c[0], c[1]) + o], nx, ny, f.walk && Math.hypot(f.cx - a[0], f.cy - a[1]) > f.walk + 0.5 ? f.walk : 0, left); } }
 
   // --- burkolati jelek ---
   const strip = (r: Road, s0: number, s1: number, d: number, w: number) => { // út menti sáv s0..s1, d: jobbra, w: szélesség

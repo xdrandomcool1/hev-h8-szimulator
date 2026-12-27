@@ -1,5 +1,29 @@
 # Teljesítmény
 
+## 1.3.0 (2026-12-27, M1 Pro, beépített böngészőpanel, 1440×900-as nézet, magas minőség, automata vezető)
+
+Helyenként 4–10 másodperces minta valós sebességű menetben, nem teljes vonalas bench. A képkockaidő a kijelző 120 Hz-es ütemét is tartalmazza.
+
+| Helyzet | képpontarány | medián | p95 | p99 |
+|---|---|---|---|---|
+| nappal, km 3,0 | 1,04 * | 8,3 | 10,1 | 10,4 ms |
+| nappal, km 4,2 | 1,04 * | 8,3 | 9,6 | 10,4 |
+| nappal, km 6,4 | 1,04 * | 8,3 | 10,1 | 10,4 |
+| nappal, km 11,4 | 1,04 * | 8,3 | 10,1 | 10,6 |
+| nappal, km 23,4 | 1,04 * | 8,3 | 9,8 | 10,5 |
+| nappal, km 2,9 | 1,5 | 8,3 | 10,0 | – |
+| este, km 3,3 | 1,5 | 14,0 | 15,3 | – |
+
+\* az automatikus grafika a gyors bejárás után lejjebb vette a felbontást.
+
+A teljes vonal bejárása 300 m-es lépésekben: legfeljebb 244 rajzolási hívás és 1,74 M háromszög, rétegléptetési hiba nincs. A GPU-tárak igénye a sűrűbb világ miatt 5,22 M csúcs és 10,65 M index, ezért a kezdőméret 5,7 M / 11,8 M lett (korábban menet közben kétszer nőtt, ami akadást okoz).
+
+**Indulás a Mac-alkalmazásban:** betöltés 4,9 s hideg és 5,2 s meleg indulásnál (korábban 3,4 s). Utána 90 ms-nál hosszabb képkocka csak az „Indulás” megnyomásakor van, 0,19 s; korábban az első 5 másodpercben 6–12 darab 0,2–1,1 s-os akadás volt.
+
+**Este drágább:** az 1.2.0-ig a nappal lefordult árnyalók este sem számoltak lámpafényt (hibás uniform-másolás). Ez javítva, ezért az esti képkocka lassabb, mint korábban, de a 16,7 ms-os kereten belül van.
+
+**Nyitott:** a `PROMPT.md` szerinti teljes vonalas, 1728×1117-es `npm run bench` továbbra sem futott (az `out/.pause-gpu` fent van).
+
 ## Mac-alkalmazás, 1.1.0 (2026-12-26 éjjel, M1 Pro, 1512×841-es ablak, 1,5-ös képpontarány, magas minőség, 17:00, automata vezető)
 
 DMG-ből telepített alkalmazás, látható ablak. Helyenként kb. 4 másodperces minta, nem teljes vonalas mérés; a képkockaidő a kijelző 120 Hz-es ütemét is tartalmazza.

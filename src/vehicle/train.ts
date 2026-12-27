@@ -4,6 +4,7 @@ import { type BufferGeometry, DetachedBindMode, Group, LOD, type Material, Matri
 import type { ConsistSpec, TrainPose } from '../core/types.ts';
 import type { TrackNetwork, TrackPath } from '../core/track.ts';
 import { CONSIST, MXA } from './dims.ts';
+import { type CarRide, TrainRide } from '../sim/ride.ts';
 import { drawDecals, type DecalSpec } from './decals.ts';
 import { decal, fabric, floor, glass, lamp, shadowOnly, solid } from './materials.ts';
 import { BONE, BONES, type ModelExtras, parseGlb, type RawModel, unitGeometry } from './model.ts';
@@ -32,6 +33,18 @@ class Bones extends Skeleton { constructor(n: number) { super(Array.from({ lengt
 const A = new Matrix4(), B = new Matrix4(), I = new Matrix4(), ZERO = new Matrix4().makeScale(0, 0, 0), T = new Matrix4(), RX = new Matrix4();
 const trans = (x: number, y: number, z: number) => T.makeTranslation(x, y, z);
 
+/** a kocsimozgás erőssége: 0 = kikapcsolva (beállítás), 1 = teljes */
+export const rideGain = { value: 1 };
+/** a rugózás középpontja a sínkorona felett, m */
+const PIVOT_Y = 0.75, S1 = new Matrix4(), S2 = new Matrix4();
+/** A szekrény elmozdulása a kocsi saját keretében; f: 1, ha a kocsi eleje a növekvő s felé néz. */
+export function swayMatrix(r: CarRide, f: number, m: Matrix4): Matrix4 {
+  const g = rideGain.value; m.makeTranslation(r.side.x * f * g, PIVOT_Y + r.heave.x * g, 0); m.multiply(S1.makeRotationZ(-r.roll.x * f * g)).multiply(S1.makeRotationX(-r.pitch.x * f * g)); return m.multiply(S1.makeTranslation(0, -PIVOT_Y, 0));
+}
+/** az élő vonatok kocsiszekrényei azonosító szerint: az utasok ezekhez kapcsolódnak, így együtt mozognak a kocsival */
+const LIVE = new Map<string, TrainView>();
+export const liveTrain = (id: string): TrainView | undefined => LIVE.get(id);
+
 class Unit {
   readonly lod = new LOD(); readonly bones = new Bones(BONES * 3); readonly lamps = new Float32Array(9); private meshes: { m: SkinnedMesh; k: string }[] = []; private tex!: Texture; private key = ''; private light: boolean | null = null; private scale: number; private lampMat = lamp(this.lamps); private decalMat: Material | null = null;
   constructor(scale: number) {
@@ -56,11 +69,11 @@ export class TrainView {
   /** a világgyökér gyereke, abszolút világkoordinátákkal */
   readonly root = new Group();
   /** a vezető kocsi kerete (menetirány szerinti első M kocsi), ehhez kapcsolódik a fülke és a kamera */
-  readonly leadCar: Object3D; readonly cars: Object3D[] = [];
+  readonly leadCar: Object3D; readonly cars: Object3D[] = []; /** a vezető kocsi helye a pályán, a rugózás nélkül (külső kamerához) */ readonly leadRail = new Matrix4(); readonly ride: TrainRide; private id: string;
   readonly units: Unit[] = [];
   private net: TrackNetwork; private cab = false; private M = Array.from({ length: 3 }, () => new Matrix4());
   constructor(net: TrackNetwork, pose: TrainPose) {
-    this.net = net; this.root.name = `vonat-${pose.id}`;
+    this.net = net; this.id = pose.id; this.root.name = `vonat-${pose.id}`; this.ride = new TrainRide(net, pose.track, pose.spec.units * CONSIST.length); LIVE.set(pose.id, this);
     for (let u = 0; u < pose.spec.units; u++) { const q = new Unit(pose.id === 'player' ? 1 : 0.5); this.units.push(q); this.root.add(q.lod); }
     for (let i = 0; i < pose.spec.units * CONSIST.length; i++) { const g = new Group(); g.matrixAutoUpdate = false; g.name = `kocsi${i}`; this.cars.push(g); this.root.add(g); }
     this.leadCar = this.cars[0]; this.update(pose, 0);
@@ -70,19 +83,20 @@ export class TrainView {
    * oldalablakainak üvege. A külső lemezek egyoldalasak (belülről nem látszanak), a tükör és a szekrény külseje megmarad.
    */
   setCabView(on: boolean): void { this.cab = on; }
-  update(p: TrainPose, _dt: number): void {
+  update(p: TrainPose, dt: number): void {
+    this.ride.step(dt, p.s, p.dir, p.speed);
     const path = this.net.path(p.track), x = raw!.extras, n = CONSIST.length, U = this.units.length;
     for (let u = 0; u < U; u++) {
       const q = this.units[u]; q.look({ livery: p.spec.livery, numbers: unitNumbers(p.spec, u), destination: p.destination }, p.interiorLight);
       for (let i = 0; i < n; i++) {
-        const k = u * n + i, c = p.s - p.dir * (k + 0.5) * MXA.carLength; carMatrix(path, c, p.dir, CONSIST[i].reversed, this.M[i]); this.cars[k].matrix.copy(this.M[i]); this.cars[k].matrixWorldNeedsUpdate = true;
+        const k = u * n + i, c = p.s - p.dir * (k + 0.5) * MXA.carLength; carMatrix(path, c, p.dir, CONSIST[i].reversed, this.M[i]); if (!k) this.leadRail.copy(this.M[i]); this.M[i].multiply(swayMatrix(this.ride.cars[k], p.dir * (CONSIST[i].reversed ? -1 : 1), S2)); this.cars[k].matrix.copy(this.M[i]); this.cars[k].matrixWorldNeedsUpdate = true;
       }
       q.lod.matrix.copy(this.M[1]); q.lod.matrixWorldNeedsUpdate = true; I.copy(this.M[1]).invert();
-      for (let i = 0; i < n; i++) this.carBones(q, i, path, p, p.s - p.dir * (u * n + i + 0.5) * MXA.carLength, CONSIST[i].reversed, x, u === 0 && i === 0 && this.cab);
+      for (let i = 0; i < n; i++) this.carBones(q, i, path, p, p.s - p.dir * (u * n + i + 0.5) * MXA.carLength, CONSIST[i].reversed, x, u === 0 && i === 0 && this.cab, this.ride.cars[u * n + i].heave.x * rideGain.value);
       const L = q.lamps, first = u === 0, last = u === U - 1; L[0] = first ? [0, 2.6, 9][p.headlight] : 0; L[7] = 0; L[1] = 0; L[8] = last && p.tail ? 4 : 0; L[2] = p.interiorLight ? 1.5 : 0; L[3] = p.doorL > 0.01 || p.doorR > 0.01 ? 1.6 : 0; L[4] = p.brakeLamp ? 1.5 : 0; L[5] = p.parkingBrake ? 1.8 : 0; L[6] = 0;
     }
   }
-  private carBones(q: Unit, car: number, path: TrackPath, p: TrainPose, sc: number, rev: boolean, x: ModelExtras, hideCab: boolean): void {
+  private carBones(q: Unit, car: number, path: TrackPath, p: TrainPose, sc: number, rev: boolean, x: ModelExtras, hideCab: boolean, heave: number): void {
     const C = A.multiplyMatrices(I, this.M[car]); q.set(car, BONE.body, C); q.set(car, BONE.cab, hideCab ? ZERO : C);
     const f = p.dir * (rev ? -1 : 1), roll = (-(p.s * p.dir) / x.wheelRadius) * (rev ? -1 : 1);
     for (const [e, bg, w1, w2] of [[1, BONE.bogieA, BONE.wheelA1, BONE.wheelA2], [-1, BONE.bogieB, BONE.wheelB1, BONE.wheelB2]] as const) {
@@ -93,14 +107,14 @@ export class TrainView {
     const l = (rev ? p.doorR : p.doorL) * x.doorTravel, r = (rev ? p.doorL : p.doorR) * x.doorTravel;
     for (const [b, d] of [[BONE.doorL0, -l], [BONE.doorL1, l], [BONE.doorR0, -r], [BONE.doorR1, r]]) q.set(car, b, RX.multiplyMatrices(C, trans(0, 0, d)));
     if (car === 1) {
-      const P = x.panto, k = pantoPose(P, p.panto, this.net.contactHeight?.(this.net.toKm(p.track, sc - f * P.z))); // a vezeték magassága az áramszedő helyén
+      const P = x.panto, k = pantoPose(P, p.panto, (this.net.contactHeight?.(this.net.toKm(p.track, sc - f * P.z)) ?? PANTO_WORK_Y) - heave); // a vezeték magassága az áramszedő helyén
       for (const [low, up, s] of [[BONE.pantoLowA, BONE.pantoUpA, -1], [BONE.pantoLowB, BONE.pantoUpB, 1]]) {
         q.set(car, low, arm(C, P.y, P.z + s * P.base, s, k.low)); q.set(car, up, arm(C, P.y + k.kneeY, P.z + s * k.kneeZ, s, k.up));
       }
       q.set(car, BONE.pantoHead, RX.multiplyMatrices(C, trans(0, P.y + k.headY, P.z)));
     }
   }
-  dispose(): void { this.root.removeFromParent(); for (const u of this.units) u.dispose(); }
+  dispose(): void { if (LIVE.get(this.id) === this) LIVE.delete(this.id); this.root.removeFromParent(); for (const u of this.units) u.dispose(); }
 }
 /** kar csontja: a helyi +Z tengely a kar iránya, a szög a vízszinteshez képest felfelé; s = -1: a kar előre néz */
 function arm(car: Matrix4, y: number, z: number, s: number, ang: number): Matrix4 { const c = Math.cos(ang), n = Math.sin(ang); return RX.multiplyMatrices(car, T.set(s, 0, 0, 0, 0, c, n, y, 0, -n * s, c * s, z, 0, 0, 0, 1)); }

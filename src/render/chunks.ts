@@ -3,7 +3,7 @@
 // Mellékhatásos modul: a legelső anyag lefordítása előtt importálni kell (materials.ts, pbr.ts, view.ts megteszi).
 import { ShaderChunk, ShaderLib } from 'three';
 import { paramNum } from '../core/query.ts';
-import { HEV } from './shared.ts';
+import { HEV, LIT, WET } from './shared.ts';
 
 /** A köd/pára élő paraméterei: 6 × vec4. [0] rgb: kioltás 1/m, w: be; [1..4] a horizont színe a Naphoz mért iránytól; [5] xz: Nap iránya vízszintesen, y: szemmagasság, w: skálamagasság */
 export const ATM = new Float32Array(24);
@@ -97,7 +97,7 @@ vec3 CustomToneMapping( vec3 color ) {
 // Három irányfény ugyanazzal az iránnyal: csak az elsőnek van megvilágító szerepe, a másik kettő a távolabbi árnyékfokozat térképe.
 C.shadowmap_pars_fragment += `
 #define HEV_TAPS ${paramNum('taps', 9)}
-uniform float hevLit;
+uniform float hevLit[ 1 ];
 ` + /* glsl */ `float hevSunVis = 1.0;
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 2 && defined( SHADOWMAP_TYPE_PCF )
 	// 5×5-ös sátorszűrő 9 hardveres mintával: zajmentes, texelhatár nélküli él
@@ -167,25 +167,25 @@ uniform float hevLit;
         else if (src.startsWith('#endif', j) && --depth === 0) { end = j; break; }
       }
       if (end < 0) { console.error('lámpaciklus #endif hiányzik:', begin); return src; }
-      return src.slice(0, i) + begin + '\n	if ( hevLit > 0.02 ) {' + src.slice(i + begin.length, end) + '	}\n' + src.slice(end);
+      return src.slice(0, i) + begin + '\n	if ( hevLit[ 0 ] > 0.02 ) {' + src.slice(i + begin.length, end) + '	}\n' + src.slice(end);
     };
     C.lights_fragment_begin = wrap(wrap(C.lights_fragment_begin, '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )'), '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )');
   }
 }
 // Eső után: a felfelé néző felületek sötétebbek és tükrözőbbek, foltokban. A fülke saját anyagot használ, azt nem érinti.
-C.lights_physical_pars_fragment = 'uniform float hevWet;\n' + C.lights_physical_pars_fragment;
+C.lights_physical_pars_fragment = 'uniform float hevWet[ 1 ];\n' + C.lights_physical_pars_fragment;
 C.lights_physical_fragment = /* glsl */ `
 #ifdef USE_ALPHATEST
-	diffuseColor.rgb *= 1.0 - hevWet * 0.28; // lomb, fű: csak sötétebb, a tükröződése deresnek látszana
+	diffuseColor.rgb *= 1.0 - hevWet[ 0 ] * 0.28; // lomb, fű: csak sötétebb, a tükröződése deresnek látszana
 #else
-if ( hevWet > 0.01 ) {
+if ( hevWet[ 0 ] > 0.01 ) {
 	float hevUp = smoothstep( 0.35, 0.9, dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
-	diffuseColor.rgb *= 1.0 - hevWet * mix( 0.18, 0.4, hevUp ); roughnessFactor = mix( roughnessFactor, max( 0.24, roughnessFactor * 0.52 ), hevWet * hevUp );
+	diffuseColor.rgb *= 1.0 - hevWet[ 0 ] * mix( 0.18, 0.4, hevUp ); roughnessFactor = mix( roughnessFactor, max( 0.24, roughnessFactor * 0.52 ), hevWet[ 0 ] * hevUp );
 }
 #endif
 ` + C.lights_physical_fragment;
 // A pára és az éjszaka uniformja minden beépített anyagban. A Float32Array-t a three hivatkozásként másolja, ezért elég egy helyen írni.
 for (const k of Object.keys(ShaderLib)) {
   const u = (ShaderLib as unknown as Record<string, { uniforms: Record<string, unknown> }>)[k].uniforms;
-  u.hevAtm = { value: ATM }; u.hevLit = HEV.hevNight; u.hevWet = HEV.hevWet;
+  u.hevAtm = { value: ATM }; u.hevLit = { value: LIT }; u.hevWet = { value: WET };
 }

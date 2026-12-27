@@ -78,7 +78,11 @@ export const LANDMARKS: Record<number, Landmark> = {
   209578684: { name: 'Pálvölgyi Digital', src: 'C', s: flat(2, 4, 0xd4d8da, 4, shopFront), signs: [{ text: 'PÁLVÖLGYI', w: 8, h: 1.3, y: 6.4, bg: '#17324f', fg: '#fff' }] },
   286529394: { name: 'Sárga sarokház üzletekkel', src: 'B', s: { ...tiled(4, 3, 0xe9cf7a, 3, (_i, _n, f, e) => (f === 0 ? (e < 3 ? 'shop' : 'plaster') : 'win2'), 0x8a4634) }, bands: [[0, 3, 0x3f7fae]] },
   // --- Sashalom, Mátyásföld
-  209578704: { name: 'Mátyásföldi üzletsor, kék ház', src: 'B', s: tiled(2, 3.3, 0x6fb7cf, 3, (_i, _n, f, e) => (f === 0 && e < 2 ? 'shop' : 'win2'), 0x8f4b35, 'gable', 0.6), bands: [[0, 0.5, 0x5d6a70]] },
+  // sorrend a fülkevideó 8:54–9:00 képkockái szerint: fehér üzletsor, zöld–sárga falfestményes ház, világoskék ház, fehér ház vörös tetővel
+  209578704: { name: 'Mátyásföldi üzletsor, fehér ház', src: 'B', s: tiled(1, 4.1, 0xf0eee8, 3.4, (i, _n, f, e) => (f === 0 && e < 2 ? (i % 4 === 1 ? 'door' : i % 2 ? 'plaster' : 'shop') : 'win2'), 0x8f4b35, 'gable', 0.7), bands: [[0, 0.5, 0xb9b4aa]] },
+  1327616171: { name: 'Mátyásföldi üzletsor, kék ház', src: 'B', s: tiled(1, 4.2, 0x8fc6e0, 3, (_i, _n, f, e) => (f === 0 && e < 2 ? 'winOld' : 'win2'), 0x7e4536, 'gable', 0.75), bands: [[0, 0.5, 0x5d8fb0], [3.8, 4.15, 0xf2f2ee]] },
+  1327616172: { name: 'Mátyásföldi üzletsor, fehér ház vörös tetővel', src: 'B', s: tiled(1, 4, 0xece9e1, 3, (i, _n, f, e) => (f === 0 && e < 2 && i % 2 ? 'shop' : 'win2'), 0x6f3029, 'gable', 0.85) },
+  174757647: { name: 'Spar, Sashalom', src: 'B', s: flat(1, 4.6, 0xece9e4, 4, shopFront), bands: [[3.5, 4.6, 0xb5202a]], signs: [{ text: 'SPAR', w: 5, h: 0.95, y: 4.05, bg: '#b5202a', fg: '#ffffff', side: 'both' }] },
   1327616173: { name: 'Mátyásföldi üzletsor, zöld–sárga ház', src: 'B', s: tiled(1, 4, 0x7fae4a, 3, (i, _n, f, e) => (f === 0 && e < 2 && i % 2 ? 'shop' : 'win2'), 0x8f4b35, 'gable', 0.6), bands: [[3, 3.9, 0xe2c23a]] },
   335506085: { name: 'Pack-Centrum', src: 'C', s: flat(1, 4.6, 0xdfe2df, 4, shopFront), signs: [{ text: 'PACK-CENTRUM', w: 7, h: 0.9, y: 3.9, bg: '#0f5c9c', fg: '#fff' }] },
   360477762: { name: 'Nagyicce üzletház', src: 'C', s: tiled(2, 3.1, 0xe7d3a4, 3.2, shopBelow), signs: [{ text: 'NAGYICCE ÜZLETHÁZ', w: 6.4, h: 0.6, y: 3.2, bg: '#f4efe0', fg: '#7a2a1c' }] },

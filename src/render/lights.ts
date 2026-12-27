@@ -50,11 +50,13 @@ export class LampSet {
     this.head = new SpotLight(0xfff0d0, 0, 260, 0.34, 0.75, 1.35); this.head.name = 'fényszóró'; scene.add(this.head, this.head.target);
     for (let i = 0; i < q.lamps; i++) { const l = new PointLight(0xffffff, 0, 20, 1.6); l.name = `lámpa${i}`; this.pool.push(l); this.assigned.push(null); this.level.push(0); scene.add(l); }
   }
-  add(id: string, lamps: Lamp[]): void { if (lamps.length) this.groups.set(id, lamps); }
-  remove(id: string): void { this.groups.delete(id); }
+  add(id: string, lamps: Lamp[]): void { if (lamps.length) { this.groups.set(id, lamps); this.ver++; } }
+  remove(id: string): void { if (this.groups.delete(id)) this.ver++; }
+  private ver = 0;
   /** az összes betöltött lámpa (a fénypontréteghez) */
   *all(): Iterable<Lamp> { for (const g of this.groups.values()) yield* g; }
-  get version(): number { return this.groups.size; }
+  /** változásszámláló: darab be- és kitöltésekor nő */
+  get version(): number { return this.ver; }
   update(eye: Vector3, origin: Vector3, night: number, dt: number): void {
     const h = this.headlight, lit = night > 0.02; this.head.intensity = h.on * (lit ? 1500 * night : 0); /* mindig látható: a fényforrások száma nem változhat, különben minden shader újrafordul (a nappali költséget a hevLit ág spórolja meg) */ this.head.position.copy(h.position).sub(origin); this.head.target.position.copy(this.head.position).addScaledVector(h.direction, 50);
     this.t -= dt; if (lit && this.t <= 0) {

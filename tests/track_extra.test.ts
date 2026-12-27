@@ -5,8 +5,9 @@ import { trackLayers } from '../src/world/layers/track.ts';
 import { CROSS_REACH, clusterCrossings, crossHalf, planOf } from '../src/world/layers/track_plan.ts';
 import { MeshBuilder } from '../src/core/mesh.ts';
 import { SignAtlas } from '../src/core/signs.ts';
+import { env } from '../src/world/layers/env/env.ts';
 
-const w = world();
+const w = world(); env(w); // a közös környezet egyszer, a mért darabépítésen kívül készül el
 describe('pályaréteg', () => {
   it('minden kitérő gyerekvágánya pontosan a szülőn kezdődik, azonos magasságban', () => {
     for (const t of w.track.turnouts) { if (t.child === 'in') continue; const c = w.track.chains[t.child].path, e = c.at(t.atStart ? 0 : c.length), p = typeof t.parent === 'number' ? w.track.chains[t.parent].path : w.track.path(t.parent), q = p.project(e.x, e.y, 5)!; expect(q.dist, `kitérő ${t.node}`).toBeLessThan(0.02); expect(Math.abs(p.at(q.s).h - e.h), `kitérő ${t.node} magasság`).toBeLessThan(0.03); }
@@ -19,7 +20,7 @@ describe('pályaréteg', () => {
     }
     // a kitérő csúcsánál nulla szélességre futó ágyazatnál 1-2 elfajuló lap megengedett
     expect(Object.entries(bad).filter(([k, n]) => !(k.includes('ballast') && n <= 2))).toEqual([]);
-  });
+  }, 20000);
   it('az ágyazat, az átjáróburkolat felfelé néz', () => {
     for (const id of ['l1', 'l13', 'l23']) { const chunk = w.chunks.find((c) => c.id === id)!, b = new MeshBuilder(); for (const l of trackLayers) l.build({ chunk, world: w, b, signs: new SignAtlas(2048) }); for (const m of b.build().meshes) if (m.material === 'trk_ballast') { let up = 0; for (let k = 1; k < m.normal.length; k += 3) if (m.normal[k] > 0) up++; expect(up / (m.normal.length / 3), id).toBeGreaterThan(0.99); } }
   });

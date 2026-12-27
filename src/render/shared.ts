@@ -1,13 +1,16 @@
 // Közös, élő uniformok a saját shaderekhez. Az objektumokat HIVATKOZÁSSAL kell a shader.uniforms-ba tenni, így képkockánként egyszer elég írni őket.
 import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector2, Vector3 } from 'three';
 
+/** Az éjszaka és a nedvesség tárolója. Tömb, mert a three a beépített anyagok uniformjait fordításkor másolja: a szám elszakadna a játéktól
+ *  (ami nappal fordult le, este is sötét maradna), a Float32Array viszont hivatkozásként megy tovább. */
+export const LIT = new Float32Array(1), WET = new Float32Array(1);
 export const HEV = {
   /** futó idő, s (szél, villogás) */
   hevTime: { value: 0 },
   /** 0 = nappal, 1 = éjszaka; a közvilágítás és az ablakfény ezzel szorzódik */
-  hevNight: { value: 0 },
+  hevNight: { get value(): number { return LIT[0]; }, set value(v: number) { LIT[0] = v; } },
   /** 0 = száraz, 1 = ázott felületek */
-  hevWet: { value: 0 },
+  hevWet: { get value(): number { return WET[0]; }, set value(v: number) { WET[0] = v; } },
   /** a rajzfelület mérete képpontban */
   hevRes: { value: new Vector2(1, 1) },
   /** világkoordináta-eltolás a lebegő origó miatt: világ = three-világpozíció + hevOrigin (mod 4096 m, csak zajhoz való) */

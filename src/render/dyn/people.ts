@@ -1,6 +1,6 @@
 // Utasok a peronon és a gyalogátkelőkben. A várakozóhelyek a megépített peronmodellből jönnek (perons.json, tools/data/perons.ts).
 // Vonatra várnak, nyitott ajtónál fel- és leszállnak; a vonatban a people/riders.ts viszi tovább őket. Az alakok a metrós játékból valók (people/crowd.ts).
-import { Group, Matrix4, type Object3D, Quaternion, Vector3 } from 'three';
+import { Euler, Group, Matrix4, type Object3D, Quaternion, Vector3 } from 'three';
 import { headingToRotY } from '../../core/coords.ts';
 import { hash, rng } from '../../core/rng.ts';
 import type { TrackId, TrainPose } from '../../core/types.ts';
@@ -10,7 +10,7 @@ import { Crowd, dress, KINDS, loadPeople, pastime, SIZE } from '../../people/cro
 import { ACT, type Act, Body, drive } from '../../people/motion.ts';
 import { FLOOR_Y, type Rider, Riders } from '../../people/riders.ts';
 import { CONSIST, MXA } from '../../vehicle/dims.ts';
-import { carMatrix } from '../../vehicle/train.ts';
+import { carMatrix, liveTrain, rideGain } from '../../vehicle/train.ts';
 import { type DynamicDef, type DynWorld, registerDynamics } from '../dynamic.ts';
 
 /** Egy megálló egyik irányának peronja. pts: [x, y, h, s, d] szabad, járható pontok; side: −1 bal, +1 jobb a menetirány szerint. */
@@ -69,10 +69,10 @@ function cross(p: Person, net: TrackNetwork, trains: TrainPose[], dt: number, ne
   const to = p.stage ? a : b; p.tx = to[0]; p.ty = to[1]; if (p.timer > 0) { p.timer -= dt; p.amp = 0; return; } if (block && !onTrack) { p.amp = 0; return; } if (walk(p, dt)) { p.stage = 1 - p.stage; p.timer = 6 + p.seed * 30; }
 }
 
-const _m = new Matrix4(), _c = new Matrix4(), _q = new Quaternion(), _p = new Vector3(), _s = new Vector3(), UP = new Vector3(0, 1, 0);
+const _m = new Matrix4(), _c = new Matrix4(), _q = new Quaternion(), tilt = new Quaternion(), _e = new Euler(), _p = new Vector3(), _s = new Vector3(), UP = new Vector3(0, 1, 0);
 interface Look { body: Body; x: number; y: number; h: number; heading: number; v: number }
 /** kocsi kerete a pályán, ahogy a TrainView számolja */
-const carAt = (net: TrackNetwork, t: TrainPose, k: number, m: Matrix4): Matrix4 => carMatrix(net.path(t.track), t.s - t.dir * (k + 0.5) * MXA.carLength, t.dir, CONSIST[k % 3].reversed, m);
+const carAt = (net: TrackNetwork, t: TrainPose, k: number, m: Matrix4): Matrix4 => { const c = liveTrain(t.id)?.cars[k]; return c ? m.copy(c.matrix) : carMatrix(net.path(t.track), t.s - t.dir * (k + 0.5) * MXA.carLength, t.dir, CONSIST[k % 3].reversed, m); };
 export function peopleDynamics(w: DynWorld): DynamicDef[] {
   let people: Person[] = [], perons: Peron[] = [], crowd: Crowd | null = null, riders = new Map<string, { r: Riders; units: number }>(); const looks = new Map<string, Look>(), d = drive();
   return [{
@@ -102,7 +102,8 @@ export function peopleDynamics(w: DynWorld): DynamicDef[] {
           carAt(w.net, t, k, _c); const e = _c.elements, dx = eye.x - e[12], dy = eye.y - e[13], dz = eye.z - e[14], lx = dx * e[0] + dy * e[1] + dz * e[2], lz = dx * e[8] + dy * e[9] + dz * e[10], out = Math.hypot(dx, dy, dz); if (out > 120) continue;
           const cab = mine && k === 0 && Math.abs(lx) < 1.3 && lz < -7.3 && lz > -9.2; if (cab) break; // a fülkéből nem látni az utasteret
           const M = _c.clone(); M.elements[12] -= ox; M.elements[13] -= oh; M.elements[14] -= oz;
-          for (const q of R.list) { if (q.phase === 'off' || q.car !== k) continue; const D = Math.hypot(q.x - lx, q.z - lz); if (D < 0.35) continue; _p.set(q.x, FLOOR_Y, q.z); _q.setFromAxisAngle(UP, q.yaw); crowd.put(q.kind, D, q.look, q.body, q.down > 0.5, _m.multiplyMatrices(M, new Matrix4().compose(_p, _q, _s.setScalar(1)))); }
+          { const h = liveTrain(t.id)?.ride, f = CONSIST[k % 3].reversed ? -1 : 1, g = rideGain.value * 1.4; tilt.setFromEuler(_e.set(-(h?.head.x ?? 0) * f * g, 0, -(h?.nod.x ?? 0) * f * g)); } // az állva utazók fékezéskor előre-, ívben kifelé dőlnek
+          for (const q of R.list) { if (q.phase === 'off' || q.car !== k) continue; const D = Math.hypot(q.x - lx, q.z - lz); if (D < 0.35) continue; _p.set(q.x, FLOOR_Y, q.z); _q.setFromAxisAngle(UP, q.yaw); if (q.down < 0.5) _q.premultiply(tilt); crowd.put(q.kind, D, q.look, q.body, q.down > 0.5, _m.multiplyMatrices(M, new Matrix4().compose(_p, _q, _s.setScalar(1)))); }
         }
       }
       crowd.end(); for (const k of riders.keys()) if (!seen.has(k)) riders.delete(k);

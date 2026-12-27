@@ -25,7 +25,7 @@ export class ChunkStreamer {
   constructor(r: WebGLRenderer, group: Group, lamps: LampSet, specs: ChunkSpec[], base: string, opt: StreamOptions, errors: string[]) {
     this.r = r; this.group = group; this.lamps = lamps; this.specs = specs; this.opt = opt; this.errors = errors; for (const s of specs) this.byId.set(s.id, s);
     // mért legnagyobb igény a teljes vonalon (3 km-es sugár, 2026-12-26) ráhagyással: menet közben ne kelljen bővíteni, mert a másolás 100–200 ms-os akadás
-    this.arena = new Arena(r, 4_600_000, 9_800_000, 1792);
+    this.arena = new Arena(r, 5_700_000, 11_800_000, 1792);
     this.ready = Promise.all(Array.from({ length: opt.workers ?? 2 }, () => new Promise<void>((ok) => {
       const w = new Worker(new URL('../world/worker.ts', import.meta.url), { type: 'module' }), slot = { w, busy: false }; this.workers.push(slot);
       w.onerror = (e) => { this.errors.push(`worker: ${e.message}`); console.error('worker', e.message); };

@@ -28,7 +28,7 @@ export const KEYS: KeyDef[] = [
   { code: 'Digit3', key: '3', what: 'Külső kamera', action: 'cam3' }, { code: 'Digit4', key: '4', what: 'Szabad kamera (nyilak, PgUp/PgDn, Shift)', action: 'cam4' },
   { code: 'Tab', key: 'Tab', what: 'Térkép nagyítása: az összes közlekedő vonattal', action: 'map' }, { code: 'Digit5', key: '5', what: 'Váltás egyszerű és valódi vezetés között', action: 'drive' }, { code: 'Digit6', key: '6', what: 'Időjárás váltása', action: 'weather' },
   { code: 'KeyC', key: 'C', what: 'Következő kamera', action: 'camNext' }, { code: 'KeyQ', key: 'Q', what: 'Automata vezető be/ki', action: 'auto' },
-  { code: 'KeyM', key: 'M', what: 'Hang be/ki', action: 'mute' }, { code: 'KeyH', key: 'H', what: 'Súgó', action: 'help' }, { code: 'F2', key: 'F2', what: 'Vezetési adatok be/ki', action: 'hud' }, { code: 'F3', key: 'F3', what: 'Mérőpanel', action: 'perf' }, { code: 'Pause', key: 'Pause', what: 'Szünet', action: 'pause' }, { code: 'Escape', key: 'Esc', what: 'Menü', action: 'menu' },
+  { code: 'KeyM', key: 'M', what: 'Hang be/ki', action: 'mute' }, { code: 'KeyH', key: 'H', what: 'Súgó', action: 'help' }, { code: 'F2', key: 'F2', what: 'Vezetési adatok be/ki', action: 'hud' }, { code: 'F3', key: 'F3', what: 'Mérőpanel', action: 'perf' }, { code: 'F4', key: 'F4', what: 'Szünet', action: 'pause' }, { code: 'Pause', key: 'Pause', what: 'Szünet', action: 'pause' }, { code: 'Escape', key: 'Esc', what: 'Menü', action: 'menu' },
 ];
 /** Az egyszerű vezetés billentyűi. Ezek ilyenkor a valódi kezelőszervek kiosztása elé kerülnek. */
 export const EASY_KEYS: { codes: string[]; key: string; what: string; do: 'up' | 'down' | 'neutral' | 'doors' | 'reverse' }[] = [
