@@ -64,6 +64,9 @@ const SPECIES: Record<string, TreeSpec> = {
   env_oak: { seed: 5, cell: LEAF.oak, h: 14, base: 3, r: 4.8, shape: ell, card: 1.12, n: 170, trunk: 0.3, limbs: 8, lobes: 12 },
   env_poplar: { seed: 9, cell: LEAF.poplar, h: 21, base: 3.5, r: 3.7, shape: col, card: 1.12, n: 190, trunk: 0.32, limbs: 8, lobes: 14 },
   env_maple: { seed: 12, cell: LEAF.maple, h: 10.5, base: 2.4, r: 3.4, shape: egg, card: 0.95, n: 150, trunk: 0.18, limbs: 7, lobes: 9 },
+  // tőtől lombos cserjefal: a vasút menti növényfal eleme
+  env_shrub: { seed: 27, cell: LEAF.maple, h: 6.5, base: 0.25, r: 2.7, shape: (t) => 0.72 + 0.38 * Math.sin(Math.min(1, t * 1.05 + 0.12) * Math.PI), card: 0.86, n: 190, trunk: 0.07, limbs: 4, lean: 0.6, lobes: 15 },
+  env_vine: { seed: 29, cell: LEAF.acacia, h: 6.5, base: 0.2, r: 2.6, shape: (t) => 0.8 + 0.3 * Math.sin(Math.min(1, t + 0.15) * Math.PI), card: 0.84, n: 190, trunk: 0.06, limbs: 4, lean: 0.9, lobes: 15 },
   env_chestnut: { seed: 15, cell: LEAF.chestnut, h: 12, base: 2.5, r: 4, shape: egg, card: 1.05, n: 160, trunk: 0.26, limbs: 7, lobes: 10 },
 };
 const part = (geometry: BufferGeometry, cast = true) => ({ geometry, material: getMaterial('env_leaf'), cast });

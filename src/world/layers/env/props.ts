@@ -6,6 +6,7 @@ import { hash, rng } from '../../../core/rng.ts';
 import { env } from './env.ts';
 import { obb, toRing } from './geo.ts';
 import { tqm, tcyl } from './tb.ts';
+import { corridorProps } from './corridor.ts';
 
 const M = new Matrix4(), PAINT: V3[] = [[0.75, 0.75, 0.76], [0.06, 0.06, 0.07], [0.42, 0.44, 0.46], [0.28, 0.03, 0.03], [0.04, 0.09, 0.24], [0.16, 0.17, 0.18], [0.55, 0.55, 0.52], [0.05, 0.12, 0.1]];
 /** levélatlasz-cella (4×4) UV-tartománya: u0, v0, u1, v1 */
@@ -84,6 +85,7 @@ export function props(inp: LayerInput): void {
       place(col ? 'env_adcol' : 'env_billboard', n.x, n.y, g, a, [0, col ? 380 : 640]);
     }
   }
+  corridorProps(inp, (x, y) => e.surf(x, y), (x, y) => e.roads.edge(x, y), place, own, cell);
   // közvilágítás a főutak mentén (a helye becslés)
   for (const r of e.roads.roads) { if (r.c.rank < 8 || r.c.rank > 10 || r.bridge || r.tunnel) continue; for (let s = 16; s < r.s[r.s.length - 1] - 4; s += 34) { let k = 0; while (k < r.s.length - 2 && r.s[k + 1] < s) k++; const L = r.s[k + 1] - r.s[k] || 1, t = (s - r.s[k]) / L, dx = (r.x[k + 1] - r.x[k]) / L, dy = (r.y[k + 1] - r.y[k]) / L, d = r.hw + 0.9, x = r.x[k] + dx * L * t + dy * d, y = r.y[k] + dy * L * t - dx * d; if (!own(x, y) || e.dTrack(x, y) < 3.4 || e.roads.edge(x, y, 4) < 0.4 || e.dBuilding(x, y) < 0.8 || e.dPlatform(x, y) < 0.3) continue; place('env_lamp', x, y, e.surf(x, y), Math.atan2(dy, dx) + Math.PI / 2, [0, 800]); } }
   b.color(1);

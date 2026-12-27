@@ -32,7 +32,8 @@ export class RoadNet {
   readonly roads: Road[] = []; readonly nodes = new Map<string, RNode>(); readonly seg = new Grid<RSeg>(24); readonly cross: Crossing[] = []; private crossGrid = new Grid<Crossing>(50); private env: Env0;
   constructor(env: Env0) {
     this.env = env; const { world } = env;
-    for (const w of world.osm.file.ways) { const r = this.parse(w); if (r) this.roads.push(r); }
+    const q0 = world.track.out.at(117), own = (w: OsmWay) => !!w.t.bridge && (w.t.highway === 'footway' || w.t.highway === 'steps') && Math.hypot(w.p[0] - q0.x, w.p[1] - q0.y) < 60; // az örsi gyaloghidat a megálló modellje (s00) építi
+    for (const w of world.osm.file.ways) { if (own(w)) continue; const r = this.parse(w); if (r) this.roads.push(r); }
     this.sources(); this.heights();
     for (const r of this.roads) if (!r.bridge && !r.tunnel) for (let i = 0; i < r.x.length - 1; i++) { const dx = r.x[i + 1] - r.x[i], dy = r.y[i + 1] - r.y[i], q: RSeg = { road: r, x: r.x[i], y: r.y[i], dx, dy, l2: dx * dx + dy * dy || 1, h0: r.h[i], h1: r.h[i + 1], hw: r.hw }, o = Math.max(Math.abs(r.h[i] - this.base(r.x[i], r.y[i])), Math.abs(r.h[i + 1] - this.base(r.x[i + 1], r.y[i + 1]))), m = r.hw + 4 + o * 2.2; this.seg.add(q, Math.min(q.x, q.x + dx) - m, Math.min(q.y, q.y + dy) - m, Math.max(q.x, q.x + dx) + m, Math.max(q.y, q.y + dy) + m); }
   }

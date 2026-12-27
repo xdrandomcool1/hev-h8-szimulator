@@ -119,8 +119,8 @@ function sleepers(i: LayerInput, P: Plan, L: Line, a: number, b: number): void {
   const pan = net.crossings.flatMap((c) => { const q = L.path.project(c.x, c.y, CROSS_REACH); if (!q) return []; const half = crossHalf(c, L.path.at(q.s).heading) - 0.12; return [[q.s - half, q.s + half] as [number, number]]; });
   for (let k = Math.ceil((a - 1e-6) / SLEEPER); k * SLEEPER < b - 1e-6; k++) {
     const s = k * SLEEPER + 0.0001; if (s < L.s0 + 0.2 || s > L.s1 - 0.1 || skip.some(([x, y]) => s > x && s < y) || pan.some(([x, y]) => s > x && s < y)) continue;
-    const p = L.path.at(s), km = kmOf(net, L, s), h = (hash(L.i, k) % 997) / 997, isNew = (main || L.kind === 'hev') && km > 5530 && km < 6150, conc = L.kind === 'mav' || ((main || L.kind === 'hev') && (isNew || (km > 3050 && km < 3480) || (km > 23880 && km < 24240))), wood = !conc;
-    const t = isNew ? 1.12 + 0.06 * h : 0.62 + 0.3 * h; const at = frameAt(p, (h - 0.5) * (wood ? 0.07 : 0.015), 0, ox, oy, oh); i.b.inst(wood ? 'trk_slw' : 'trk_slc', at, [0, 420], wood ? [0.75 + 0.4 * h, 0.75 + 0.38 * h, 0.75 + 0.35 * h] : [t, t * (isNew ? 1 : 0.95), t * (isNew ? 0.99 : 0.87)]);
+    const p = L.path.at(s), km = kmOf(net, L, s), h = (hash(L.i, k) % 997) / 997, isNew = (main || L.kind === 'hev') && km > 5530 && km < 6150, conc = L.kind === 'mav' || ((main || L.kind === 'hev') && (isNew || (km > 3050 && km < 3480) || (km > 20560 && km < 21750) || (km > 23880 && km < 24240))), wood = !conc;
+    const t = isNew ? 1.12 + 0.06 * h : km > 20560 && km < 21750 ? 1.02 + 0.1 * h : 0.62 + 0.3 * h; const at = frameAt(p, (h - 0.5) * (wood ? 0.07 : 0.015), 0, ox, oy, oh); i.b.inst(wood ? 'trk_slw' : 'trk_slc', at, [0, 420], wood ? [0.75 + 0.4 * h, 0.75 + 0.38 * h, 0.75 + 0.35 * h] : [t, t * (isNew ? 1 : 0.95), t * (isNew ? 0.99 : 0.87)]);
     if (L.kind !== 'mav' && L.far < 28) i.b.inst('trk_fast', at, [0, 45], [0.8 + 0.3 * h, 0.8 + 0.25 * h, 0.8 + 0.2 * h]);
   }
 }
@@ -132,8 +132,10 @@ function switches(i: LayerInput, P: Plan): void {
   P.turnouts.forEach((T, n) => {
     if (!mine(T.km)) return; const { t, parent, child, ps, cs, cdir } = T, hs = t.hand * t.dir, hc = t.hand * cdir;
     { // alátétlemezek és síncsavarok minden kitérőalj fölött, a kitérő ágán is; csúszólemezek a csúcssínek alatt
-      const hsP = t.hand * t.dir; b.use('trk_steel', [0, 70], false);
-      for (let u = 0; u < T.uEnd - 0.2; u += SLEEPER) { const p = parent.path.at(ps(u)), d = T.D(u), slide = u < 5; b.with(frameAt(p, 0, 0, ox, oy, oh), () => { for (const l of [-G2, G2, hsP * d - G2, hsP * d + G2]) { b.hex(slide ? 0x5b5852 : 0x453a32).box(l, -0.163, 0, slide ? 0.42 : 0.34, 0.018, 0.17, 'b'); if (!slide) for (const e of [-0.12, 0.12]) b.hex(0x3a322c).box(l + e, -0.146, 0.04, 0.032, 0.034, 0.032, 'b').box(l + e, -0.146, -0.04, 0.032, 0.034, 0.032, 'b'); } }); }
+      const hsP = t.hand * t.dir;
+      for (let u = 0; u < T.uEnd - 0.2; u += SLEEPER) { const p = parent.path.at(ps(u)), d = T.D(u), tone: [number, number, number] = [0.85, 0.8, 0.76];
+        if (u < 5) b.with(frameAt(p, 0, 0, ox, oy, oh), () => { b.use('trk_steel', [0, 70], false).hex(0x5b5852); for (const l of [-G2, G2]) b.box(l + (hsP * d) / 2, -0.163, 0, 0.42 + d, 0.018, 0.17, 'b'); });
+        else { b.inst('trk_fast', frameAt(p, 0, 0, ox, oy, oh), [0, 60], tone); if (d > 0.3) b.inst('trk_fast', frameAt(p, hsP * d, 0, ox, oy, oh), [0, 60], tone); } }
       // biztonsági határjelző: fehérre festett betongerenda a két vágány között, ahol a tengelytáv eléri a 3,5 m-t
       const far = Math.min(70, t.dir > 0 ? parent.path.length - t.s : t.s); for (let u = T.uEnd; u < far; u += 0.5) { const d = T.D(u); if (d > 11) break; if (d < 3.45) continue; const p = parent.path.at(ps(u)); b.with(frameAt({ ...p, cant: 0 }, (hsP * d) / 2, 0, ox, oy, oh), () => b.use('trk_conc', [0, 160], false).hex(0xe9e7df).box(0, -0.2, 0, 0.14, 0.17, 1.0, 'b').hex(0x1d1d1d).box(0, -0.2, 0, 0.144, 0.174, 0.16, 'b')); break; }
     }

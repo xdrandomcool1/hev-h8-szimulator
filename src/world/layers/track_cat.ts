@@ -9,6 +9,8 @@ import { at3, type Attach, type Plan, type Support } from './track_plan.ts';
 import { frameAt } from './track.ts';
 
 const NEAR: Range = [0, 240], FAR: Range = [240, 1700], GREEN = 0x2f5b40, DARK = 0x33453b, SYS = 0.75;
+/** az oszlopok színe szakaszonként (B, fülkevideó): a Kerepes–Mogyoród közti rozsdabarna, Mogyoród–Gödöllő sötétbarna, a többi zöld */
+const mastColor = (km: number, portal: boolean, v: number): number => (portal ? (v ? GREEN : DARK) : (km > 6780 && km < 7180) || (km > 11990 && km < 16840) ? (v ? 0x67422d : 0x523829) : km > 17130 && km < 22120 ? (v > 1 ? 0x4b382d : 0x5a4030) : v === 0 ? DARK : GREEN);
 const insulator = (b: MeshBuilder, x: number, y: number, z: number, h = 0.17): void => { b.hex(0x3a2a22).cyl([x, y, z], [x, y + h * 0.45, z], 0.055, 0.075, 6, false).cyl([x, y + h * 0.45, z], [x, y + h, z], 0.075, 0.03, 6); };
 /** két U-szelvény hevederlemezekkel; a lemezek közti nyílások a vágány irányából látszanak */
 function batten(b: MeshBuilder, x: number, y0: number, y1: number, w: number, d: number, col: number): void {
@@ -26,7 +28,7 @@ function hang(b: MeshBuilder, lat: number, st: number, hc: number, dh: number, a
 
 function support(i: LayerInput, P: Plan, S: Support): void {
   const { ox, oy, oh } = i.chunk, net = i.world.track, L = P.lines[S.line], p = L.path.at(S.s), hc = net.contactHeight(S.km), b = i.b, side = (x: number, y: number) => i.world.ground.heightAt(x, y) - p.h, G = (lat: number) => side(p.x + Math.sin(p.heading) * lat, p.y - Math.cos(p.heading) * lat);
-  if (!S.masts.length) return; const col = hash(S.line, Math.round(S.s)) % 5 === 0 ? DARK : GREEN, maxH = Math.max(0, ...S.arms.map((a) => a.dh)), armY = hc + maxH + 0.36, top = armY + (S.feeders ? 1.45 : 0.35);
+  if (!S.masts.length) return; const col = mastColor(S.km, S.type === 'portal', hash(S.line, Math.round(S.s)) % 5), maxH = Math.max(0, ...S.arms.map((a) => a.dh)), armY = hc + maxH + 0.36, top = armY + (S.feeders ? 1.45 : 0.35);
   b.with(frameAt({ ...p, cant: 0, grade: 0 }, 0, 0, ox, oy, oh), () => {
     for (const range of [NEAR, FAR]) {
       const fine = range === NEAR; b.use('trk_steel', range, true); const steel = () => b.use('trk_steel', range, true);
