@@ -7,6 +7,7 @@ import type { OsmFile, StationData, TrackFile } from '../src/core/types.ts';
 import { createSimulation } from '../src/sim/simulation.ts';
 import { type Peron, spawnPeople, stepPeople } from '../src/render/dyn/people.ts';
 import { platformSide } from '../src/sim/doors.ts';
+import { Riders, seats } from '../src/people/riders.ts';
 import { buildRoadGraph, crossingGates, nearTrack, pointOnWay, RoadTraffic, spawnCars, stepCars } from '../src/render/dyn/cars.ts';
 
 const D = path.resolve(import.meta.dirname, '../public/data');
@@ -31,6 +32,15 @@ describe('utasok', () => {
     const people = spawnPeople(perons, net, heightAt), sim = createSimulation({ net, stations, timetable }, { dir: 'out', station: 12, units: 1, livery: 'turquoise', timeOfDay: 3 * 3600, day: 'sunday', auto: false }), me = people.filter((p) => p.id.startsWith('p12|out') && !p.reserve);
     expect(me.length).toBeGreaterThan(3); for (let i = 0; i < 200; i++) stepPeople(people, perons, net, sim, 0.05); expect(me.every((p) => p.mode === 'wait')).toBe(true);
     sim.player.doorL = 1; for (let i = 0; i < 900; i++) stepPeople(people, perons, net, sim, 0.05); expect(me.filter((p) => p.mode === 'gone').length).toBeGreaterThan(me.length * 0.7);
+  });
+});
+
+describe('utasok a kocsiban', () => {
+  it('az ADATLAP szerinti ülőhelyek a kocsi belsejében vannak', () => { const m = seats(true).filter((q) => q.sit), p = seats(false).filter((q) => q.sit); expect(m.length).toBeGreaterThan(45); expect(p.length).toBeGreaterThan(m.length); for (const q of [...m, ...p]) { expect(Math.abs(q.x)).toBeLessThan(1.15); expect(Math.abs(q.z)).toBeLessThan(8.3); } });
+  it('a felszálló leül, a leszálló kimegy a nyitott ajtón, csukottnál bent marad', () => {
+    const r = new Riders(3, 0.4, 5), full = r.list.filter((q) => q.phase === 'stay').length; expect(r.enter(0, 1, 1, 2, [0, 0, 0, 0, 0, 0, 0, 0, 1])).toBe(true); const me = r.list.find((q) => q.phase === 'in')!; let out = 0;
+    for (let i = 0; i < 1200; i++) r.step(0.05, () => 0, () => { out++; }); expect(me.phase).toBe('stay'); expect(Math.hypot(me.x - me.seat.x, me.z - me.seat.z)).toBeLessThan(0.06); expect(me.down).toBe(1); expect(out).toBe(0);
+    for (let i = 0; i < 1200; i++) r.step(0.05, () => 1, () => { out++; }); expect(out).toBeGreaterThan(0); expect(r.list.filter((q) => q.phase === 'stay').length).toBe(full + 1 - out);
   });
 });
 
