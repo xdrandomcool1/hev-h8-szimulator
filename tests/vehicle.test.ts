@@ -44,7 +44,7 @@ describe('MXA a GLB-ben', () => {
   it('szélvédő a FRONT nyílásában', () => { const g = box('M0', (p, bone, mat) => mat === 'glass' && bone === BONE.cab && p.z < -8.75); expect(g.max.x).toBeLessThanOrEqual(FRONT.screenHalf); expect(g.min.y).toBeGreaterThanOrEqual(FRONT.screenY0 - 0.01); expect(g.max.y).toBeLessThanOrEqual(FRONT.screenY1 + 0.02); });
   it('háromszögkeret kisegységenként', () => {
     const n = (l: '0' | '1' | '2') => ['solid', 'fabric', 'floor', 'decal', 'lamp', 'glass'].reduce((a, m) => a + (unitGeometry(raw, l, m)?.index?.count ?? 0) / 3, 0);
-    expect(n('0')).toBeLessThanOrEqual(150e3); expect(n('1')).toBeLessThanOrEqual(25e3); expect(n('2')).toBeLessThanOrEqual(3e3);
+    expect(n('0')).toBeLessThanOrEqual(235e3); /* az újramodellezett utastérrel; 75 m-en túl a 25 ezres változat látszik */ expect(n('1')).toBeLessThanOrEqual(25e3); expect(n('2')).toBeLessThanOrEqual(3e3);
     const g = unitGeometry(raw, '0', 'solid')!, s = g.getAttribute('skinIndex').array; let mx = 0; for (let i = 0; i < s.length; i += 4) mx = Math.max(mx, s[i]); expect(mx).toBeLessThan(BONES * 3);
   });
 });

@@ -546,7 +546,7 @@ def main():
                     t = Geo(lod); copy_bogie(t, bg, False)
                     for q in t.parts.values(): q['p'] = [(p[0], p[1] + (WR if b in (WA1, WA2) else 0), p[2] + z + ({WA1: -WB, WA2: WB}.get(b, 0))) for p, b in zip(q['p'], q['b'])]
                     tmp.append(t)
-                n = bake_ao([g, tmp[0]], [g, *tmp], rays=48 if lod == 0 else 24)
+                n = bake_ao([g, tmp[0]], [g, *tmp], rays=36 if lod == 0 else 24)
                 for m, q in bg.parts.items(): q['c'] = tmp[0].parts[m]['c']
                 print(name, 'AO-pontok', n, round(time.time() - t0, 1), 's', flush=True)
             copy_bogie(g, bg, False); copy_bogie(g, bg, True); out[name] = g

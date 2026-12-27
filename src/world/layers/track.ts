@@ -68,12 +68,12 @@ function ballast(i: LayerInput, P: Plan, L: Line, a: number, b: number, others: 
     const S = stations(L, x, y, 6, 0.02, [...bri.flatMap((q) => [q.s0 - 0.5, q.s0, q.s1, q.s1 + 0.5]), ...roadCuts]), rows: { v: V3; c: V3; u: number }[][] = [];
     for (const s of S) {
       const p = L.path.at(s), gap: { D: number; h: number }[] = [{ D: 9, h: 0 }, { D: 9, h: 0 }];
-      for (const o of others) { if (o === L || p.x < o.box[0] - 6 || p.x > o.box[2] + 6 || p.y < o.box[1] - 6 || p.y > o.box[3] + 6) continue; const q = o.path.project(p.x, p.y, 6); if (!q || q.s < o.s0 || q.s > o.s1 || (q.s < 0.02 && !o.data) ) continue; const e = o.path.at(q.s), lat = (e.x - p.x) * Math.sin(p.heading) - (e.y - p.y) * Math.cos(p.heading); if (Math.abs(lat) < 0.02 && o.i > L.i) continue; const g = gap[lat < 0 ? 0 : 1]; if (Math.abs(lat) < g.D) { g.D = Math.abs(lat); g.h = e.h - p.h; } }
+      for (const o of others) { if (o === L || p.x < o.box[0] - 6 || p.x > o.box[2] + 6 || p.y < o.box[1] - 6 || p.y > o.box[3] + 6) continue; const q = o.path.project(p.x, p.y, 6); if (!q || q.s < o.s0 || q.s > o.s1 || (q.s < 0.02 && !o.data) ) continue; const e = o.path.at(q.s), lat = (e.x - p.x) * Math.sin(p.heading) - (e.y - p.y) * Math.cos(p.heading); if (Math.abs(lat) < 0.02 && o.i > L.i) continue; if (L.kind === 'main' && o.kind === 'hev' && q.dist < 0.56) continue; /* a közös szakaszon a kitérő ága nem rajzol ágyazatot: a fővágányé teljes szélességű */ const g = gap[lat < 0 ? 0 : 1]; if (Math.abs(lat) < g.D) { g.D = Math.abs(lat); g.h = e.h - p.h; } }
       const km = kmAt(s), onB = bri.some((q) => s >= q.s0 - 0.01 && s <= q.s1 + 0.01), isNew = L.kind === 'main' && fresh(km), paved = onRoad(s), sec: { l: number; h: number; k: number; noTilt?: number }[] = [];
       const half = (g: { D: number; h: number }, sg: number) => {
         const o: typeof sec = [], m = g.D / 2, add = (l: number, h: number, k: number) => { if (l < m) o.push({ l: sg * l, h, k }); };
         add(0.5, -0.2, 0.0); add(0.8, -0.214, 0.05); add(1.28, -0.196, 0.45);
-        if (g.D < 6) { add(1.6, -0.215, 0.8); o.push({ l: sg * m, h: (m > 1.6 ? -0.25 : -0.21) + g.h / 2, k: m > 1.6 ? 0.9 : 0.5 }); for (let q = o.length; q < 6; q++) o.push({ ...o[o.length - 1] }); }
+        if (g.D < 6) { add(1.6, -0.215, 0.8); o.push({ l: sg * (m + 0.09), h: (m > 1.6 ? -0.25 : -0.21) + g.h / 2 - (sg > 0 ? 0.006 : 0), k: m > 1.6 ? 0.9 : 0.5 }) /* kis átfedés, hogy a két ágyazat közt ne maradjon rés */; for (let q = o.length; q < 6; q++) o.push({ ...o[o.length - 1] }); }
         else if (onB) o.push({ l: sg * 1.7, h: -0.23, k: 0.8 }, { l: sg * 2.05, h: -0.26, k: 0.9 }, { l: sg * 2.05, h: -0.5, k: 1 });
         else { add(1.68, -0.24, 0.9); add(2.62, -0.76, 1); add(3.0, -1.0, 1.05); }
         return o;
@@ -131,6 +131,12 @@ function switches(i: LayerInput, P: Plan): void {
   for (const t of P.timbers) if (mine(t.km)) { const p = P.lines[t.line].path.at(t.s), h = (hash(t.line, Math.round(t.s * 10)) % 997) / 997; b.inst('trk_timber', frameAt(p, (t.a + t.b) / 2 + (h - 0.5) * 0.12, 0, ox, oy, oh, (t.b - t.a) / 2.5), [0, 420], [0.72 + 0.4 * h, 0.72 + 0.38 * h, 0.72 + 0.34 * h]); }
   P.turnouts.forEach((T, n) => {
     if (!mine(T.km)) return; const { t, parent, child, ps, cs, cdir } = T, hs = t.hand * t.dir, hc = t.hand * cdir;
+    { // alátétlemezek és síncsavarok minden kitérőalj fölött, a kitérő ágán is; csúszólemezek a csúcssínek alatt
+      const hsP = t.hand * t.dir; b.use('trk_steel', [0, 70], false);
+      for (let u = 0; u < T.uEnd - 0.2; u += SLEEPER) { const p = parent.path.at(ps(u)), d = T.D(u), slide = u < 5; b.with(frameAt(p, 0, 0, ox, oy, oh), () => { for (const l of [-G2, G2, hsP * d - G2, hsP * d + G2]) { b.hex(slide ? 0x5b5852 : 0x453a32).box(l, -0.163, 0, slide ? 0.42 : 0.34, 0.018, 0.17, 'b'); if (!slide) for (const e of [-0.12, 0.12]) b.hex(0x3a322c).box(l + e, -0.146, 0.04, 0.032, 0.034, 0.032, 'b').box(l + e, -0.146, -0.04, 0.032, 0.034, 0.032, 'b'); } }); }
+      // biztonsági határjelző: fehérre festett betongerenda a két vágány között, ahol a tengelytáv eléri a 3,5 m-t
+      const far = Math.min(70, t.dir > 0 ? parent.path.length - t.s : t.s); for (let u = T.uEnd; u < far; u += 0.5) { const d = T.D(u); if (d > 11) break; if (d < 3.45) continue; const p = parent.path.at(ps(u)); b.with(frameAt({ ...p, cant: 0 }, (hsP * d) / 2, 0, ox, oy, oh), () => b.use('trk_conc', [0, 160], false).hex(0xe9e7df).box(0, -0.2, 0, 0.14, 0.17, 1.0, 'b').hex(0x1d1d1d).box(0, -0.2, 0, 0.144, 0.174, 0.16, 'b')); break; }
+    }
     if (T.uX !== null) {
       const row = (L: Line, sOf: (u: number) => number, lat: (u: number) => number, u0: number, u1: number, up = 0) => { const pts: { at(x: number, y: number): V3 }[] = [], v: number[] = []; for (let u = u0; u <= u1 + 1e-6; u += (u1 - u0) / 8) { const p = L.path.at(sOf(u)), l = lat(u); pts.push({ at: (x, y) => at3(p, l + x, y + up, ox, oy, oh) }); v.push(u); } if (sOf(u1) < sOf(u0)) { pts.reverse(); v.reverse(); } b.use('trk_rail', [0, 120], false); loft(b, RAIL_LOD[1][0], pts, v); };
       const uX = T.uX, uA = T.uA, fl = (u: number, a: number, e: number) => Math.max(0, (u - a) / (e - a)) * 0.05;
@@ -138,6 +144,8 @@ function switches(i: LayerInput, P: Plan): void {
       row(child, cs, (u) => -hc * G2 + hc * (0.118 + fl(u, uX + 0.7, uX + 1.3)), uA, uX + 1.3); row(parent, ps, (u) => hs * G2 - hs * (0.118 + fl(u, uX + 0.7, uX + 1.3)), uA, uX + 1.3);
       // vezetősínek a külső szálaknál
       const gr = (u: number) => 0.115 + 0.05 * Math.max(0, Math.abs(u - uX) - 1.1) / 0.6; row(parent, ps, (u) => -hs * (G2 - gr(u)), uX - 1.7, uX + 1.7, 0.012); row(child, cs, (u) => hc * (G2 - gr(u)), uX - 1.7, uX + 1.7, 0.012);
+      // öntött csúcs alaplemeze, a vezető- és könyöksínek távtartó tuskói
+      { const q = parent.path.at(ps(uX)); b.with(frameAt(q, hs * G2, 0, ox, oy, oh), () => b.use('trk_steel', [0, 90], false).hex(0x3d342d).box(0, -0.158, 0, 0.5, 0.02, 2.5, 'b')); for (const du of [-1.2, -0.4, 0.4, 1.2]) { const e = parent.path.at(ps(uX + du)), f = child.path.at(cs(uX + du)); b.with(frameAt(e, -hs * (G2 - 0.06), 0, ox, oy, oh), () => b.use('trk_steel', [0, 60], false).hex(0x4a4038).box(0, -0.11, 0, 0.07, 0.07, 0.12)); b.with(frameAt(f, hc * (G2 - 0.06), 0, ox, oy, oh), () => b.box(0, -0.11, 0, 0.07, 0.07, 0.12)); } }
       // csúcsbetét
       const p = parent.path.at(ps(uX + 0.15)); b.with(frameAt(p, hs * G2, 0, ox, oy, oh), () => b.use('trk_rail', [0, 60], false).color(1).quad([-0.05, -0.006, 0.55], [0.05, -0.006, 0.55], [0.05, -0.006, -0.55], [-0.05, -0.006, -0.55], [0.7, 0, 0.95, 1.1]));
     }
@@ -151,7 +159,7 @@ function switches(i: LayerInput, P: Plan): void {
       b.use('trk_wood', [0, 160], false).color(0.8).box(0, -0.27, 0.0, 0.5, 0.12, 0.26).box(0, -0.27, 0.6, 0.5, 0.12, 0.26);
       const electric = parent.kind === 'main' && T.km > 0 && child.far < 9 && T.km % 7 > 3.2;
       if (electric) { b.use('trk_steel', [0, 250], true).hex(0x55595a).box(0, -0.15, 0.3, 0.46, 0.3, 0.78).box(0, 0.15, 0.3, 0.38, 0.05, 0.66); }
-      else { b.use('trk_steel', [0, 250], true).hex(0x1c1f20).cyl([0, -0.16, 0], [0, 0.08, 0], 0.13, 0.08, 8).cyl([0, 0.08, 0], [0, 0.4, 0], 0.045, 0.045, 8).cyl([0, 0.4, 0], [0, 0.46, 0], 0.09, 0.09, 8).tube([[g * 0.05, 0.02, 0.1], [g * 0.32, 0.05, 0.12], [g * 0.62, 0.02, 0.12]], 0.018, 5); b.hex(0x9aa3a8).cyl([g * 0.62, 0.04, 0.08], [g * 0.62, 0.04, 0.17], 0.11, 0.11, 12);
+      else { b.use('trk_steel', [0, 250], true).hex(0x1c1f20).cyl([0, -0.16, 0], [0, 0.08, 0], 0.13, 0.08, 8).cyl([0, 0.08, 0], [0, 0.4, 0], 0.045, 0.045, 8).cyl([0, 0.4, 0], [0, 0.46, 0], 0.09, 0.09, 8).tube([[g * 0.05, 0.02, 0.1], [g * 0.32, 0.05, 0.12], [g * 0.62, 0.02, 0.12]], 0.018, 5); b.hex(n % 2 ? 0xb8502c : 0xd9a520).cyl([g * 0.62, 0.04, 0.07], [g * 0.62, 0.04, 0.18], 0.13, 0.13, 14).hex(0xe9e7de).cyl([g * 0.62, 0.04, 0.066], [g * 0.62, 0.04, 0.184], 0.055, 0.055, 10);
         // lámpaszekrény: fekete, élén álló fehér csík vagy nyíl (fotó: Palotakert, 2. váltó)
         b.hex(0x15191b).box(0, 0.48, 0, 0.3, 0.34, 0.2).box(0, 0.82, 0, 0.16, 0.12, 0.14).hex(0xe9e7de); for (const z of [-1, 1]) b.at(0, 0, 0, () => { b.quad([-0.035 * 1, 0.54, 0.102], [0.035, 0.54, 0.102], [0.035, 0.77, 0.102], [-0.035, 0.77, 0.102], [0, 0, 1, 1]); signs.panel(b, `vlt${(n % 9) + 1}`, 0, 0.88, 0.072, 0.13, 0.1, (c, w, h) => { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); c.fillStyle = '#eee'; c.font = `700 ${h * 0.95}px Helvetica, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String((n % 9) + 1), w / 2, h * 0.54); }, { ppm: 300, range: [0, 60] }); b.use('trk_steel', [0, 250], true).hex(0xe9e7de); }, z > 0 ? 0 : Math.PI); }
     });

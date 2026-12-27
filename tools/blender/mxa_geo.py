@@ -215,10 +215,16 @@ def bake_ao(targets, occluders, rays=40, reach=1.7, seed=7, ground=-0.12, extra=
                 key = (round(p[0], 3), round(p[1], 3), round(p[2], 3), round(n[0], 1), round(n[1], 1), round(n[2], 1)); a = cache.get(key)
                 if a is None:
                     N = Vector(n); U = (Vector((0, 1, 0)) if abs(N.y) < .9 else Vector((1, 0, 0))).cross(N).normalized(); W = N.cross(U); O = Vector(p) + N * .012; s = 0
-                    for dx, dy, dz in dirs:
-                        h = cast(O, U * dx + W * dy + N * dz, reach)
-                        if h[3] is not None: s += 1 - h[3] / reach
-                    a = cache[key] = max(.12, 1 - s / rays) ** 1.25
+                    if q['s'][i][2] > .5: # utastér: az ablakokon át látszó ég és talaj, plusz a világos falakról szórt fény
+                        for dx, dy, dz in dirs:
+                            D = U * dx + W * dy + N * dz; h = cast(O, D, 40)
+                            s += (1.0 if D.y > -.05 else .5) if h[3] is None else .30 * min(1, h[3] / .8) + (.10 if h[1] is not None and h[0].y > 1.6 else .0)
+                        a = cache[key] = max(.05, min(1.0, 1.55 * s / rays))
+                    else:
+                        for dx, dy, dz in dirs:
+                            h = cast(O, U * dx + W * dy + N * dz, reach)
+                            if h[3] is not None: s += 1 - h[3] / reach
+                        a = cache[key] = max(.12, 1 - s / rays) ** 1.25
                 c = q['c'][i]; k = math.sqrt(a) # a szín négyzetesen kódolt (lásd material.ts), ezért gyök
                 q['c'][i] = (c[0] * k, c[1] * k, c[2] * k, c[3])
     return len(cache)
