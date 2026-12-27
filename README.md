@@ -2,7 +2,7 @@
 
 Vezetőállás-szimulátor a budapesti H8-as HÉV-ről: Örs vezér tere – Gödöllő, 24,7 km, 20 megálló, LEW MXA motorvonat. Böngészőben vagy Mac-alkalmazásként fut, internet nélkül is.
 
-A nyomvonal, az utak és az épületek alaprajza OpenStreetMap-adatból készült, méterben, rövidítés nélkül. A megállók Wikimedia Commons-fotók alapján egyedi modellek. Hogy mi mért adat, mi fotóról levezetett és mi becslés, azt a [docs/PONTOSSAG.md](docs/PONTOSSAG.md) írja le.
+A nyomvonal, az utak és az épületek alaprajza OpenStreetMap-adatból készült, méterben, rövidítés nélkül. A megállók Wikimedia Commons-fotók, a vonal menti környezet egy végigutazós fülkevideó alapján készült. Hogy mi mért adat, mi fotóról levezetett és mi becslés, azt a [docs/PONTOSSAG.md](docs/PONTOSSAG.md) írja le.
 
 > Magáncélú hobbiprojekt. Nem a BKK, a BKV vagy a MÁV-HÉV terméke.
 
@@ -62,5 +62,7 @@ Felépítés: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md).
 - Térkép: © [OpenStreetMap közreműködők](https://www.openstreetmap.org/copyright), ODbL 1.0
 - Domborzat: Copernicus DEM GLO-30, © DLR e.V. 2010–2014 és © Airbus Defence and Space GmbH 2014–2018, az EU és az ESA Copernicus programja
 - Menetrend: BKK GTFS
+- Utasok: saját metrós játékból átvett modell és mozgás; alaptestek: Blender Studio Human Base Meshes 1.4.1 (CC0)
+- Vonal menti környezet mintája: „H8 Örs vezér tere ► Gödöllő (2018. október)” végigutazós videó (YouTube, Sebeko Jr.); képkocka nincs a repóban
 - Fotók: Wikimedia Commons, szerzőnként és licencenként: [reference/photos/LICENCEK.md](reference/photos/LICENCEK.md)
 - [three.js](https://threejs.org) (MIT)

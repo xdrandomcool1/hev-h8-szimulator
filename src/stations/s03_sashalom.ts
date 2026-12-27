@@ -43,7 +43,6 @@ function build(i: StationInput): void {
   kitRailing(i, { path: out, s0: 3139, s1: 3253, lateral: -4.55, kind: 'mesh', height: 1.25, up: PLATFORM_H });
   kitRailing(i, { path: inn, s0: 21452, s1: 21566, lateral: -4.55, kind: 'mesh', height: 1.25, up: PLATFORM_H });
   // Vágányközi háló, B: Sashalom fotók.
-  kitRailing(i, { path: out, s0: 3142, s1: 3250, lateral: 2.22, kind: 'mesh', height: 1.15, up: 0 });
   kitNameSign(i, { path: out, s: 3208, lateral: -3.15 });
   kitNameSign(i, { path: inn, s: 21510, lateral: -3.15 });
   kitTimetable(i, { path: out, s: 3216, lateral: -3.35 });

@@ -37,8 +37,6 @@ function build(i: StationInput): void {
   // A: OSM 99059654 s 4344–4463; 99059764 in s 20241–20361. Belső él 1,55 m C.
   kitPlatformStrip(i, { path: out, s0: 4344, s1: 4463, latInner: -1.55, latOuter: -4.70, surface: 'asphalt', yellow: true, white: true });
   kitPlatformStrip(i, { path: inn, s0: 20241, s1: 20361, latInner: -1.55, latOuter: -4.55, surface: 'asphalt', yellow: true, white: true });
-  kitRailing(i, { path: out, s0: 4344, s1: 4463, lateral: -4.7, kind: 'mesh', height: 1.2, up: PLATFORM_H });
-  kitRailing(i, { path: inn, s0: 20241, s1: 20361, lateral: -4.55, kind: 'mesh', height: 1.2, up: PLATFORM_H });
   kitNameSign(i, { path: out, s: 4408, lateral: -3.3 });
   kitNameSign(i, { path: inn, s: 20300, lateral: -3.2 });
   kitTimetable(i, { path: out, s: 4416, lateral: -3.5 });

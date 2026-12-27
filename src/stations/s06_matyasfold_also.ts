@@ -41,8 +41,6 @@ function build(i: StationInput): void {
   // A: OSM 99059691 s 5393–5509; 99059644 in s 19076–19196. Eltolt peronok, B: fotók. Belső él 1,55 m C.
   kitPlatformStrip(i, { path: out, s0: 5393, s1: 5509, latInner: -1.55, latOuter: -4.55, surface: 'asphalt', yellow: true, white: true });
   kitPlatformStrip(i, { path: inn, s0: 19076, s1: 19196, latInner: -1.55, latOuter: -4.55, surface: 'asphalt', yellow: true, white: true });
-  kitRailing(i, { path: out, s0: 5393, s1: 5509, lateral: -4.55, kind: 'mesh', height: 1.2, up: PLATFORM_H });
-  kitRailing(i, { path: inn, s0: 19076, s1: 19196, lateral: -4.55, kind: 'mesh', height: 1.2, up: PLATFORM_H });
   kitNameSign(i, { path: out, s: 5450, lateral: -3.15 });
   kitNameSign(i, { path: inn, s: 19140, lateral: -3.15 });
   kitTimetable(i, { path: out, s: 5458, lateral: -3.35 });

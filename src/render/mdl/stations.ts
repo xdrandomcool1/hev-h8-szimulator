@@ -88,10 +88,13 @@ registerModels({
   st_bench_dark: () => [lod(90, (b) => bench(b, false)), lod(280, (b) => { b.use('st_metal'); b.hex(0x2a2c2e); b.box(0, 0, 0, BENCH_W, 0.46, BENCH_D, 'b'); }, true)],
   st_bin: () => [lod(80, bin), lod(240, (b) => { b.use('st_bin'); b.hex(0x3f8a3a); b.cyl([0, 0, 0], [0, BIN_H, 0], BIN_R, BIN_R, 8); })],
   st_lamp: () => [lod(120, lamp), lod(500, (b) => { b.use('st_metal'); b.hex(0x8a908c); b.cyl([0, 0, 0], [0, LAMP_H, 0], 0.07, 0.045, 6); b.box(0, LAMP_H - 0.02, -LAMP_ARM * 0.5, 0.18, 0.08, LAMP_ARM, ''); })],
+  // tető alatti fénycsöves lámpatest; origó a rögzítés síkjában, lefelé lóg
+  st_tube: () => [lod(400, (b) => { b.use('st_metal'); b.hex(0xd4d7d6); b.box(0, -0.07, 0, 0.2, 0.07, 1.56, 'b'); b.use('st_lamp'); b.color(1); b.box(0, -0.1, 0, 0.15, 0.03, 1.5, 't'); })],
   st_sign: () => [lod(160, signPole), lod(600, (b) => { b.use('st_metal'); b.hex(0x6a706c); b.cyl([0, 0, 0], [0, SIGN_POLE_H, 0], 0.035, 0.03, 6); })],
   st_timetable: () => [lod(80, timetable), lod(220, (b) => { b.use('st_metal'); b.hex(0x5a605c); b.cyl([0, 0, 0], [0, TT_POLE_H, 0], 0.03, 0.028, 6); })],
   st_shelter_glass: () => [lod(140, shelterGlass), lod(400, (b) => { b.use('st_metal'); b.hex(0x2c3034); b.box(0, 0, 0, GLASS_W, GLASS_H, GLASS_D, 'b'); })],
   st_shelter_canopy: () => [lod(140, shelterCanopy), lod(400, (b) => { b.use('st_metal'); b.hex(0x4a524c); b.box(0, CANOPY_H - 0.06, 0, CANOPY_W, 0.08, CANOPY_D, ''); for (const x of [-CANOPY_W / 2 + 0.08, CANOPY_W / 2 - 0.08]) b.cyl([x, 0, 0], [x, CANOPY_H, 0], 0.04, 0.035, 6); })],
 }, {
+  st_tube: [{ x: 0, y: -0.28, z: 0, color: 0xf3f0e2, intensity: 0.34, range: 17 }],
   st_lamp: [{ x: 0, y: LAMP_H - 0.04, z: -LAMP_ARM - 0.12, color: 0xffd9a0, intensity: 1, range: 22 }],
 });

@@ -18,6 +18,8 @@ Az átadási jegyzetek a munkások saját állításai. Ellenőrizd őket tesztt
 
 ## Hol tart
 
+**2026-12-27 (1.2.0):** a metrós játék utasai (`src/people/`: `motion.ts`, `crowd.ts`, `riders.ts`), újramodellezett utastér (`tools/blender/mxa_saloon.py`), kitöltött és részletezett váltók, vonal menti sáv a fülkevideó alapján (`src/world/layers/env/corridor.ts`), 31 homlokzat fotóról (`env/landmarks.ts`), alacsony meszelt peronok, tető alatti fények. Nézegető: `tools/tour.js` (`lm`, `along`). Nyitott: 13 C szintű homlokzat, Intel-változat kipróbálása.
+
 <!-- ALLAPOT -->
 2026-12-27 hajnali állapot (Claude). A repó publikus: https://github.com/xdrandomcool1/hev-h8-szimulator, a munkaág `kiadas` → `origin/main`. A helyi `main` az eredeti előzmény, nem publikált (benne van a privát e-mail-cím, **ne pushold**).
 

@@ -52,7 +52,7 @@ export const FENCES: [Side, number, number, number, FenceKind][] = [
   ['L', 5905, 6085, 4.4, 'mesh'], ['R', 5890, 6010, 9, 'guard'], ['R', 10080, 10200, 6.5, 'mesh'], ['L', 10190, 10300, 8.5, 'guard'], ['L', 23295, 23590, 4.5, 'pipe'], ['L', 23600, 23800, 4.8, 'pipe'], ['R', 22440, 22560, 5, 'pipe'],
 ];
 /** drótkerítés a két fővágány között, ahol a videón látszik, és a megállómodell nem adja (B) */
-export const MID: [number, number][] = [[202, 236], [985, 1138], [2205, 2425], [3125, 3246], [3900, 3995], [4335, 4442], [4765, 4972], [5440, 5592], [7060, 7135], [11180, 11262], [11782, 11895], [13695, 13945], [16950, 17058], [23105, 23205], [23235, 23330]];
+export const MID: [number, number][] = [[12, 236], [985, 1138], [2205, 2425], [3125, 3246], [3900, 3995], [4335, 4442], [4765, 4972], [5440, 5592], [7060, 7135], [11180, 11262], [11782, 11895], [13695, 13945], [16950, 17058], [23105, 23205], [23235, 23330]];
 /** óriásplakát és hirdetőtábla: oldal, kilométer, távolság, méretarány */
 export const BOARDS: [Side, number, number, number][] = [['L', 705, 9, 1.15], ['L', 3312, 13, 1.2], ['L', 3835, 6.8, 1.15], ['R', 5668, 7.5, 0.85], ['R', 8262, 15, 1.3], ['L', 2150, 10, 1]];
 
@@ -109,7 +109,7 @@ export function corridorProps(inp: LayerInput, surf: (x: number, y: number) => n
   // drótkerítés a vágányok között: zöld oszlopok, ritka huzalháló
   const out = world.track.out, inn = world.track.in;
   for (const [s0, s1] of MID) steps(s0, s1, 2.5, (a, c) => {
-    const mid = (s: number): V3 | null => { const p = out.at(s), q = inn.project(p.x, p.y, 9); if (!q || q.dist < 3.2) return null; const l = q.dist / 2; return [p.x + Math.sin(p.heading) * l, p.y - Math.cos(p.heading) * l, p.h - 0.28]; }, p = mid(a), q = mid(c); if (!p || !q || !own((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) return; if (world.track.crossings.some((z) => Math.hypot(z.x - p[0], z.y - p[1]) < 5.5 + (z.roadWidth ?? 2) / 2)) return;
+    const mid = (s: number): V3 | null => { const p = out.at(s), q = inn.project(p.x, p.y, 9); if (!q || q.dist < 3.05) return null; const l = q.dist / 2; return [p.x + Math.sin(p.heading) * l, p.y - Math.cos(p.heading) * l, p.h - 0.28]; }, p = mid(a), q = mid(c); if (!p || !q || !own((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) return; if (world.track.crossings.some((z) => Math.hypot(z.x - p[0], z.y - p[1]) < 5.5 + (z.roadWidth ?? 2) / 2)) return;
     b.use('env', [0, 420], true).color(0.09, 0.25, 0.15); tcyl(b, 'metal', P(...p), P(p[0], p[1], p[2] + 1.25), 0.035, 0.035, 5, true); for (const z of [1.2, 0.15]) tcyl(b, 'metal', P(p[0], p[1], p[2] + z), P(q[0], q[1], q[2] + z), 0.012, undefined, 4); b.color(0.45); tbox0(p); const [u0, v0, u1, v1] = leaf(11); b.use('env_leaf_static', [0, 220], false).color(0.28, 0.5, 0.33); b.quad(P(p[0], p[1], p[2] + 0.12), P(q[0], q[1], q[2] + 0.12), P(q[0], q[1], q[2] + 1.2), P(p[0], p[1], p[2] + 1.2), [u0, v0, u1, v1]);
   });
   function tbox0(p: V3): void { const q = P(p[0], p[1], p[2] - 0.05); b.at(q[0], q[1], q[2], () => tbox(b, 'concrete', 0, 0, 0, 0.3, 0.16, 0.3)); }

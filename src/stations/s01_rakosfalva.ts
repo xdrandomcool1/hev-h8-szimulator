@@ -28,9 +28,6 @@ function build(i: StationInput): void {
   kitPlatformStrip(i, { path: out, s0: X_KM + X_GAP, s1: N_S1, latInner: N_IN, latOuter: N_OUT, ...surf });
   kitPlatformStrip(i, { path: inn, s0: S_S0, s1: S_S1, latInner: S_IN, latOuter: S_OUT, ...surf });
 
-  kitRailing(i, { path: out, s0: N_S0, s1: X_KM - X_GAP, lateral: N_OUT - 0.08, kind: 'palisade', height: 1.35, up: PLATFORM_H });
-  kitRailing(i, { path: out, s0: X_KM + X_GAP, s1: N_S1, lateral: N_OUT - 0.08, kind: 'palisade', height: 1.35, up: PLATFORM_H });
-  kitRailing(i, { path: inn, s0: S_S0, s1: S_S1, lateral: S_OUT - 0.08, kind: 'palisade', height: 1.35, up: PLATFORM_H });
 
   kitNameSign(i, { path: out, s: 1072, lateral: -3.55 });
   kitNameSign(i, { path: inn, s: 23620, lateral: -3.15 });

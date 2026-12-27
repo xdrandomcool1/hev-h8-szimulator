@@ -12,8 +12,8 @@ import type { StationDef, StationInput } from './types.ts';
 type XY = [number, number];
 type TrackLike = { path: TrackPath };
 
-const GREEN = 0x3f9a4e, GREEN_DK = 0x2f7a3c, STEEL = 0x9aa0a2, COL = 0x8b918c, ROOF = 0x8d948e, PAVE = 0xd2cec6;
-const TACT = 0xd4b43a, WHITE = 0xe8e6de, YELL = 0xe0c03a, SUGAR = 0x9aa3a8, SUGAR_DK = 0x6e767c, ORANGE = 0xd4782a;
+const GREEN = 0x3f9a4e, GREEN_DK = 0x2f7a3c, STEEL = 0x9aa0a2, COL = 0x8b918c, ROOF = 0x8d948e, PAVE = 0xa9a7a1;
+const TACT = 0xa8776a, WHITE = 0xe8e6de, YELL = 0xa8776a, SUGAR = 0x9aa3a8, SUGAR_DK = 0x6e767c, ORANGE = 0xd4782a;
 
 function loc(ox: number, oy: number, oh: number, x: number, y: number, h: number): V3 {
   return [x - ox, h - oh, -(y - oy)];
@@ -179,6 +179,9 @@ function vRoof(i: StationInput, t2: TrackPath, t1: TrackPath): void {
     b.quad(pt(a, -1, yE, -th), pt(c, -1, yE, -th), pt(c, -1, yE), pt(a, -1, yE));
     b.quad(pt(a, 1, yE), pt(c, 1, yE), pt(c, 1, yE, -th), pt(a, 1, yE, -th));
   }
+  // fénycsöves lámpatestek a V-tető alatt, a gerenda két oldalán váltakozva (C: osztás)
+  for (let k = 2; k < cols.length - 1; k += 4) { const q = cols[k], c = cols[k + 1], sd = ((k - 2) / 4) % 2 ? 0.45 : -0.45, v = loc(ox, oy, oh, q.x + q.nx * sd * q.hw, q.y + q.ny * sd * q.hw, plat(q.h) + yC + (yE - yC) * 0.45 - th - 0.03); b.at(v[0], v[1], v[2], () => { b.inst('st_tube', undefined, [0, 400]); }, Math.atan2(c.x - q.x, -(c.y - q.y))); }
+  b.use('metal', [0, 420], true);
   // középső gerenda + oszlopok
   b.use('metal', [0, 420], true).hex(COL);
   for (let i = 0; i < cols.length; i++) {
@@ -413,14 +416,11 @@ function build(i: StationInput): void {
   paving(b, ox, oy, oh, isl.ring, railH);
   edgeStrip(b, ox, oy, oh, isl.south, railH, inwardOf(isl.south, isl.cx, isl.cy));
   edgeStrip(b, ox, oy, oh, isl.north, railH, inwardOf(isl.north, isl.cx, isl.cy));
-  railing(b, ox, oy, oh, isl.south, railH, (x, y) => x > 84 && x < 104);
-  railing(b, ox, oy, oh, isl.north, railH, (x, y) => x > 88 && x < 104);
 
   if (t3) {
     const side = sidePlatform(t3, t2);
     paving(b, ox, oy, oh, side.ring, railH);
     edgeStrip(b, ox, oy, oh, side.inner, railH, inwardOf(side.inner, side.cx, side.cy));
-    railing(b, ox, oy, oh, side.inner, railH);
     fence3(i, side.outer, railH);
   }
 

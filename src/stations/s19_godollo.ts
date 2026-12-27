@@ -84,6 +84,10 @@ function canopy(i: StationInput): void {
     }
   }
 
+  { // fénycsősor a mennyezet két harmadában (B: tető alatti fotó; osztás C)
+    const a: XY = [(ROOF[0][0] + ROOF[1][0]) / 2, (ROOF[0][1] + ROOF[1][1]) / 2], z: XY = [(ROOF[4][0] + ROOF[2][0]) / 2, (ROOF[4][1] + ROOF[2][1]) / 2], L = Math.hypot(z[0] - a[0], z[1] - a[1]), n = Math.round(L / 8.5), yaw = Math.atan2(z[0] - a[0], -(z[1] - a[1]));
+    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, [x, y] = loc(a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t, ox, oy); b.at(x, yRoof - 0.02, y, () => { b.inst('st_tube', undefined, [0, 400]); }, yaw); }
+  }
   signs.panel(b, 'god-hev', loc(16583.2, 10037.0, ox, oy)[0], yRoof - 0.72, loc(16583.2, 10037.0, ox, oy)[1], 3.2, 0.55, textSign('MÁV–HÉV', { bg: '#1f5fae', fg: '#fff', weight: '700' }), { double: true, range: [0, 280] });
 }
 

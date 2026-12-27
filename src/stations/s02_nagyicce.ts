@@ -102,13 +102,10 @@ function build(i: StationInput): void {
   kitPlatformStrip(i, { path: inn, s0: S1_S0, s1: S1_S1, latInner: S_IN, latOuter: S1_OUT, ...surf });
 
   kitRailing(i, { path: out, s0: N_S0, s1: N_S1, lateral: N_OUT - 0.08, kind: 'mesh', height: 1.25, up: PLATFORM_H });
-  kitRailing(i, { path: inn, s0: S1_S0, s1: S1_S1, lateral: S1_OUT - 0.08, kind: 'palisade', height: 1.4, up: PLATFORM_H });
-  kitRailing(i, { path: inn, s0: S0_S0, s1: S0_S1, lateral: S0_OUT - 0.08, kind: 'palisade', height: 1.4, up: PLATFORM_H });
 
   hall(i);
 
   // vágányok közti kerítés. B: 2023-as fotók (5, 6, 11, 14)
-  kitRailing(i, { path: out, s0: 2236, s1: 2332, lateral: 1.66, kind: 'mesh', height: 1.15, up: 0 });
   kitNameSign(i, { path: out, s: 2328, lateral: -3.7 });
   kitNameSign(i, { path: inn, s: 22352, lateral: -3.4 });
   kitTimetable(i, { path: inn, s: 22344, lateral: -3.55 });

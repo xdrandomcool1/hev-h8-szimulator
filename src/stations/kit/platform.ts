@@ -106,7 +106,9 @@ function buildSlope(i: StationInput, inner: XY[], outer: XY[], hgt: number, surf
   const { b, chunk } = i, n = Math.min(inner.length, outer.length), P = (p: XY, h: number): [number, number, number] => { const q = local(p[0], p[1], chunk.ox, chunk.oy); return [q[0], h, q[1]]; }, H = inner.slice(0, n).map((p) => railH(i, p[0], p[1]) + hgt), D = 1.3;
   for (let k = 0; k < n - 1; k++) {
     b.use(surf, [0, 1e9], true).color(1).quadUp(P(inner[k], H[k]), P(inner[k + 1], H[k + 1]), P(outer[k + 1], H[k + 1]), P(outer[k], H[k])); b.use('st_concrete', [0, 1e9], true).color(0.86);
-    for (const e of [inner, outer]) b.quad(P(e[k], H[k] - D), P(e[k + 1], H[k + 1] - D), P(e[k + 1], H[k + 1]), P(e[k], H[k]));
+    for (const e of [inner, outer]) b.quad(P(e[k], H[k] - D), P(e[k + 1], H[k + 1] - D), P(e[k + 1], H[k + 1] - (e === inner ? 0.24 : 0)), P(e[k], H[k] - (e === inner ? 0.24 : 0)));
+    // a szegélykő vágány felőli lapja is meszelt, kopottan
+    { const w = 0.74 + 0.2 * Math.abs(Math.sin(k * 7.3 + inner[0][0])); b.use('st_paint', [0, 420], true).color(w * 0.8, w * 0.78, w * 0.7); b.quad(P(inner[k], H[k] - 0.24), P(inner[k + 1], H[k + 1] - 0.24), P(inner[k + 1], H[k + 1]), P(inner[k], H[k])); }
   }
   for (const k of [0, n - 1]) b.quad(P(inner[k], H[k] - D), P(outer[k], H[k] - D), P(outer[k], H[k]), P(inner[k], H[k]));
   b.color(1);

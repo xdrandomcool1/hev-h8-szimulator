@@ -87,6 +87,7 @@ export const LANDMARKS: Record<number, Landmark> = {
   174818629: { name: 'CBA Mátyásföld', src: 'C', s: flat(1, 4.6, 0xe9e6dc, 3.6, shopFront), bands: [[3.7, 4.6, 0xc62a25]], signs: [{ text: 'CBA', w: 4, h: 0.85, y: 4.15, bg: '#c62a25', fg: '#fff' }] },
   22320247: { name: 'Mátyás Központ', src: 'C', s: flat(3, 3.3, 0xcfd6d8, 3.2, (_i, _n, f) => (f === 0 ? 'shop' : 'ribbon')), signs: [{ text: 'MÁTYÁS KÖZPONT', w: 8, h: 0.9, y: 9.4, bg: '#2d4a5e', fg: '#fff' }] },
   314167635: { name: 'Nándi konyhája', src: 'B', s: tiled(1, 3.4, 0xe9d8ae, 3, oldWin, 0x8f4b35, 'hip', 0.7), signs: [{ text: 'NÁNDI KONYHÁJA', w: 4.4, h: 0.55, y: 3, bg: '#6b2f1c', fg: '#ffe9b8' }] },
+  987436016: { name: 'Mátyásföld, Imre utca váró', src: 'B', s: flat(1, 3.3, 0x8d4f42, 3, (i, _n, _f, e) => (e < 2 ? (i % 2 ? 'shop' : 'brick') : 'brick')), bands: [[2.75, 3.3, 0x2f6148]], signs: [{ text: 'Mátyásföld, Imre utca', w: 5.5, h: 0.5, y: 3.05, bg: '#1f5fae', fg: '#fff' }] },
   // --- Cinkota, Kistarcsa, Kerepes
   602557198: { name: 'Cinkota felvételi épület', src: 'B', s: tiled(1, 4, 0xe9e2cc, 2.9, oldWin, 0x7d4a38, 'hip', 0.72), bands: [[0, 0.7, 0x8f8c84]], signs: [{ text: 'CINKOTA', w: 3.6, h: 0.55, y: 3.45, bg: '#f3efe2', fg: '#1a1a1a', side: 'both' }] },
   602557191: { name: 'Cinkota váróterem', src: 'B', s: tiled(1, 3.6, 0xe9e2cc, 2.9, oldWin, 0x7d4a38, 'gable', 0.6), bands: [[0, 0.6, 0x8f8c84]] },

@@ -1,16 +1,16 @@
 // Közös megálló-kit méretei. A/B/C a docs/atadas/megallo_kit.md táblájában.
-/** Peron teteje a sínkorona felett (m). C: ADATLAP szerint nincs mért adat; a tartalék 0,30 m-t használ, a fotókon alacsony peron. */
-export const PLATFORM_H = 0.30;
+/** Peron teteje a sínkorona felett (m). C: fotóarány (06 alsó, 08 Ilonatelep, fülkevideó): a szegélykő alig egy arasszal magasabb a sínnél. */
+export const PLATFORM_H = 0.20;
 /** Peronél a vágánytengelytől legalább ennyi (m). C: űrszelvény + biztonság, a tartalékkal egyezik. */
 export const EDGE_CLEAR = 1.55;
 /** Alap peronszélesség, ha nincs OSM-mélység (m). C */
 export const PLATFORM_W = 3.0;
-/** Fehér peronszegély-csík szélessége (m). B: Rákosfalva, Sashalom, Cinkota, Szilasliget fotók. */
-export const WHITE_W = 0.12;
+/** Fehérre meszelt szegélykő szélessége (m). B: Mátyásföld alsó, Rákosfalva fotók, fülkevideó; méret C. */
+export const WHITE_W = 0.28;
 /** Sárga biztonsági vonal szélessége (m). B: Rákosfalva, Sashalom, Nagyicce, Szilasliget. */
 export const YELLOW_W = 0.10;
 /** Sárga vonal a fehér szegély belső szélétől (m). C: fotóarány. */
-export const YELLOW_INSET = 0.38;
+export const YELLOW_INSET = 0.42;
 /** Taktilis sáv szélessége (m). C: Gödöllőn látszik; a legtöbb köztes megállón az OSM tactile_paving=no. */
 export const TACTILE_W = 0.40;
 /** Kék HÉV névtábla. C: Nagyicce és Örs fotóarány. */
